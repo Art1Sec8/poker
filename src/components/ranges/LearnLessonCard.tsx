@@ -35,7 +35,7 @@ export function LearnLessonCard({
       key={step.id}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass rounded-xl p-5"
+      className="glass rounded-2xl p-5"
     >
       {/* Stepper dots */}
       <div className="flex items-center justify-between mb-3">
@@ -150,7 +150,7 @@ function OpeningCounter({
           initial={{ scale: 0.85, opacity: 0.4 }}
           animate={{ scale: 1, opacity: 1 }}
           className="text-4xl font-bold text-gold"
-          style={{ fontFamily: "'Playfair Display', serif" }}
+         
         >
           {pct.toFixed(0)}%
         </motion.span>

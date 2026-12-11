@@ -1,21 +1,38 @@
 @import "tailwindcss";
 
+/*
+ * Theme. Token names are kept from the original palette so every page picks up
+ * the new look; "gold" is the warm chip-yellow accent, "midnight" the panel
+ * surface, "steel" the cool secondary action colour.
+ */
 :root {
-  --background: #0d0d0d;
-  --foreground: #e8e0d0;
-  --felt: #0c4a2f;
-  --felt-dark: #062a1a;
-  --gold: #c9a84c;
-  --gold-light: #e8d5a3;
-  --gold-dark: #8b7332;
-  --midnight: #0f1923;
-  --crimson: #b22234;
-  --steel: #4a6fa5;
+  --background: #0b1220;
+  --surface: #141d2e;
+  --surface-2: #1c2740;
+  --line: rgba(255, 255, 255, 0.09);
+  --foreground: #f3f6fa;
+  --felt: #12936a;
+  --felt-dark: #0a5a44;
+  --gold: #ffc23d;
+  --gold-light: #dfe7f1;
+  --gold-dark: #f08a1c;
+  --midnight: #141d2e;
+  --crimson: #ef4662;
+  --steel: #3d8bff;
+  --win: #35d68a;
+
+  /* Four-colour deck: easier to read suits at a glance with four hole cards */
+  --suit-spade: #171c28;
+  --suit-heart: #e3264b;
+  --suit-diamond: #1a6fe6;
+  --suit-club: #0c9a55;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-felt: var(--felt);
   --color-felt-dark: var(--felt-dark);
   --color-gold: var(--gold);
@@ -24,94 +41,160 @@
   --color-midnight: var(--midnight);
   --color-crimson: var(--crimson);
   --color-steel: var(--steel);
+  --color-win: var(--win);
   --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Playfair Display', Georgia, serif;
+  --font-display: 'Outfit', 'Inter', system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--background);
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(120% 60% at 50% -10%, #1b2a4a 0%, transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: 'Inter', system-ui, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--midnight);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--gold-dark);
-  border-radius: 3px;
+h1, h2, h3, .font-display {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.01em;
 }
 
-/* Glassmorphism utility */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2b3957; border-radius: 3px; }
+
+/* Panel surface (name kept from the old glass utility) */
 .glass {
-  background: rgba(15, 25, 35, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(201, 168, 76, 0.15);
+  background: linear-gradient(180deg, rgba(31, 43, 69, 0.92), rgba(20, 29, 46, 0.94));
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 30px -18px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-/* Felt texture for poker table */
+/* Primary call-to-action */
+.btn-primary {
+  background: linear-gradient(180deg, #ffd466 0%, var(--gold) 45%, var(--gold-dark) 100%);
+  color: #2a1700;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 -2px 0 rgba(120, 50, 0, 0.35) inset, 0 10px 22px -10px rgba(255, 170, 40, 0.7);
+}
+
+/* ---------- Poker table ---------- */
+
+.table-rail {
+  background:
+    linear-gradient(160deg, #3a2a22 0%, #1d1512 45%, #0f0b0a 100%);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.14) inset,
+    0 -6px 14px rgba(0, 0, 0, 0.6) inset,
+    0 30px 60px -20px rgba(0, 0, 0, 0.9);
+}
+
+.table-felt {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(255, 255, 255, 0.16), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 45%, var(--felt) 0%, var(--felt-dark) 78%, #063b2d 100%);
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.45),
+    0 10px 30px rgba(0, 0, 0, 0.55) inset,
+    0 -4px 20px rgba(0, 0, 0, 0.35) inset;
+}
+
+.table-line {
+  border: 2px solid rgba(255, 255, 255, 0.13);
+}
+
+/* Old utility names still used by a few pages */
 .felt-bg {
-  background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 70%, #041510 100%);
+  background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 75%, #063b2d 100%);
 }
-
-/* Gold shimmer animation */
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
+.vignette { box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.45); }
+.glow-gold { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(255, 194, 61, 0.65); }
+.glow-emerald { box-shadow: 0 0 18px rgba(53, 214, 138, 0.5); }
 
 .gold-shimmer {
-  background: linear-gradient(90deg, var(--gold-dark), var(--gold-light), var(--gold), var(--gold-dark));
-  background-size: 200% 100%;
-  animation: shimmer 3s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--gold-dark), #ffe08a, var(--gold));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-/* Vignette overlay */
-.vignette {
-  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.6);
+/* ---------- Cards ---------- */
+
+.card-face {
+  background: linear-gradient(165deg, #ffffff 0%, #f4f6fa 60%, #e6eaf2 100%);
+  box-shadow: 0 0 0 1px rgba(10, 20, 40, 0.18), 0 6px 12px -4px rgba(0, 0, 0, 0.55);
 }
 
-/* Glow effects */
-.glow-gold {
-  box-shadow: 0 0 15px rgba(201, 168, 76, 0.3), 0 0 30px rgba(201, 168, 76, 0.1);
+.card-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.13) 0 2px, transparent 2px 7px),
+    linear-gradient(160deg, #4b6bff 0%, #2a3fd0 55%, #1b2a9c 100%);
+  box-shadow: 0 0 0 1px rgba(10, 20, 40, 0.35), 0 0 0 2.5px #f4f6fa inset, 0 6px 12px -4px rgba(0, 0, 0, 0.55);
 }
 
-.glow-emerald {
-  box-shadow: 0 0 15px rgba(12, 74, 47, 0.5), 0 0 30px rgba(12, 74, 47, 0.2);
+.card-win {
+  box-shadow: 0 0 0 2.5px var(--gold), 0 0 16px rgba(255, 194, 61, 0.75), 0 6px 12px -4px rgba(0, 0, 0, 0.55);
 }
 
-/* Safe area bottom padding for iOS */
-.safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0);
+/* ---------- Chips ---------- */
+
+.chip {
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--chip) 0 42%, rgba(255, 255, 255, 0.9) 43% 50%, transparent 51%),
+    repeating-conic-gradient(var(--chip) 0 30deg, #fff 30deg 60deg);
+  box-shadow: 0 2px 0 var(--chip-edge), 0 3px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
+/* ---------- Range slider ---------- */
+
+input[type='range'].bet-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--gold) var(--fill, 0%), #2a3757 var(--fill, 0%));
+  outline-offset: 6px;
+}
+input[type='range'].bet-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffe08a 45%, var(--gold-dark));
+  border: 2px solid #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+input[type='range'].bet-slider::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--gold);
+  border: 2px solid #fff;
 }
 
-/* Focus visible for accessibility */
+.safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0); }
+
 :focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
-/* Hide scrollbar but keep functionality */
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

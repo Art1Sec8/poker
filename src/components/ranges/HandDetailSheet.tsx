@@ -91,7 +91,7 @@ function SheetBody({
       <div className="flex items-center justify-between mb-3">
         <h3
           className="text-3xl font-bold text-gold"
-          style={{ fontFamily: "'Playfair Display', serif" }}
+         
         >
           {label}
         </h3>

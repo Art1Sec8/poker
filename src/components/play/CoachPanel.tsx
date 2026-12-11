@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { CoachAnalysis } from '@/engine/types';
+import { Icon } from '@/components/ui/Icon';
 
 interface CoachPanelProps {
   enabled: boolean;
@@ -17,12 +18,12 @@ export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview 
       {/* Toggle button */}
       <button
         onClick={onToggle}
-        className={`fixed top-4 left-4 z-40 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-          enabled ? 'bg-gold/20 ring-1 ring-gold/40 text-gold' : 'glass text-gold/40 hover:text-gold/60'
+        className={`fixed top-2.5 left-3 z-40 h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 text-[11px] font-bold transition-all ${
+          enabled ? 'bg-gold text-[#2a1700]' : 'bg-white/10 text-white/70'
         }`}
         title={enabled ? 'Disable Coach' : 'Enable Coach'}
       >
-        <span className="text-sm">🎓</span>
+        <Icon name="coach" size={18} /> Coach
       </button>
 
       {/* Live advice panel */}
@@ -32,10 +33,10 @@ export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview 
             initial={{ opacity: 0, x: -200 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -200 }}
-            className="fixed top-14 left-4 z-40 w-64 glass rounded-xl p-3"
+            className="fixed top-14 left-4 z-40 w-64 glass rounded-2xl p-3"
           >
-            <div className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2 flex items-center gap-1.5">
-              <span>🎓</span> AI Coach
+            <div className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 flex items-center gap-1.5">
+              AI Coach
             </div>
 
             {isLoading ? (
@@ -92,9 +93,9 @@ export function CoachHandReview({ enabled, handReview, showReview }: CoachHandRe
           exit={{ opacity: 0 }}
           className="mx-4 mb-2"
         >
-          <div className="glass rounded-xl p-3">
-            <div className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2">
-              🎓 Hand Review
+          <div className="glass rounded-2xl p-3">
+            <div className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2">
+              Hand Review
             </div>
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {handReview.map((review, i) => (

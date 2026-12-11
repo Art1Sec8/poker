@@ -162,7 +162,7 @@ export function DrillController({ position }: { position: Position }) {
           });
         }}
         disabled={selected.size === 0}
-        className="w-full py-3 rounded-xl bg-gradient-to-r from-gold-dark to-gold text-background font-bold text-sm tracking-wide hover:opacity-90 transition-opacity disabled:opacity-30"
+        className="w-full py-3 rounded-xl btn-primary font-bold text-sm tracking-wide hover:opacity-90 transition-opacity disabled:opacity-30"
       >
         Submit range ({selected.size} hands)
       </button>

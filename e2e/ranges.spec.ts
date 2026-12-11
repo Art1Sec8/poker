@@ -2,6 +2,7 @@ import { test, expect } from './fixtures';
 
 test('explore: tapping a hand opens its detail sheet', async ({ page }) => {
   await page.goto('/ranges');
+  await page.getByRole('button', { name: "Hold'em" }).click();
   await page.getByRole('button', { name: 'BTN', exact: true }).click();
   await page.getByTitle(/^AA: \d+%$/).click();
   await expect(page.getByText(/Open frequency from BTN/)).toBeVisible();
@@ -11,6 +12,7 @@ test('explore: tapping a hand opens its detail sheet', async ({ page }) => {
 
 test('switching modes changes the view', async ({ page }) => {
   await page.goto('/ranges');
+  await page.getByRole('button', { name: "Hold'em" }).click();
   await page.getByRole('button', { name: 'Learn', exact: true }).click();
   await expect(page.getByRole('button', { name: 'UTG', exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'Drill', exact: true }).click();
@@ -19,6 +21,7 @@ test('switching modes changes the view', async ({ page }) => {
 
 test('drill: submitting picks shows a scorecard', async ({ page }) => {
   await page.goto('/ranges');
+  await page.getByRole('button', { name: "Hold'em" }).click();
   await page.getByRole('button', { name: 'Drill', exact: true }).click();
   await page.getByRole('button', { name: 'UTG', exact: true }).click();
   const submit = page.getByRole('button', { name: /Submit range/ });

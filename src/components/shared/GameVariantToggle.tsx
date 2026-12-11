@@ -7,9 +7,9 @@ export function GameVariantToggle() {
   const { variant, setVariant } = useGame();
 
   return (
-    <div className="flex rounded-lg overflow-hidden border border-gold/20">
-      <ToggleButton active={variant === 'holdem'} onClick={() => setVariant('holdem')} label="Hold'em" />
+    <div className="flex rounded-full p-1 bg-white/[0.07] border border-white/10">
       <ToggleButton active={variant === 'plo'} onClick={() => setVariant('plo')} label="PLO" />
+      <ToggleButton active={variant === 'holdem'} onClick={() => setVariant('holdem')} label="Hold'em" />
     </div>
   );
 }
@@ -18,10 +18,9 @@ function ToggleButton({ active, onClick, label }: { active: boolean; onClick: ()
   return (
     <button
       onClick={onClick}
-      className={`px-4 py-1.5 text-xs font-semibold tracking-wide transition-all ${
-        active
-          ? 'bg-gold/20 text-gold border-gold/30'
-          : 'bg-transparent text-gold-light/40 hover:text-gold-light/60'
+      aria-pressed={active}
+      className={`px-4 h-8 rounded-full text-xs font-bold transition-all ${
+        active ? 'bg-gold text-[#2a1700] shadow' : 'text-white/60'
       }`}
     >
       {label}

@@ -75,11 +75,11 @@ export function HandReplay({ hand, onClose }: HandReplayProps) {
   const playerName = (id: number) => hand.players.find(p => p.id === id)?.name ?? `Player ${id}`;
 
   return (
-    <div className="glass rounded-xl p-4">
+    <div className="glass rounded-2xl p-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-sm font-bold text-gold-light" style={{ fontFamily: "'Playfair Display', serif" }}>
+          <h3 className="text-sm font-bold text-gold-light">
             Hand #{hand.handNumber}
           </h3>
           <div className="text-[10px] text-gold/40">

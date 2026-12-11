@@ -43,7 +43,7 @@ function AccuracyRing({ accuracy }: { accuracy: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold text-gold" style={{ fontFamily: "'Playfair Display', serif" }}>
+        <span className="text-2xl font-bold text-gold">
           {pct}%
         </span>
       </div>
@@ -61,7 +61,7 @@ export function Scorecard({
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
       {/* Top: ring + opening % tiles */}
-      <div className="glass rounded-xl p-5 flex items-center gap-5">
+      <div className="glass rounded-2xl p-5 flex items-center gap-5">
         <AccuracyRing accuracy={data.accuracy} />
         <div className="flex-1 space-y-2">
           <p className="text-sm font-bold text-gold-light">
@@ -81,7 +81,7 @@ export function Scorecard({
       </div>
 
       {/* Leak summary */}
-      <div className="glass rounded-xl p-4 border border-gold/15">
+      <div className="glass rounded-2xl p-4 border border-gold/15">
         <p className="text-[10px] uppercase tracking-widest text-gold/60 font-bold mb-1">Your leak</p>
         <p className="text-sm text-gold-light/70 leading-relaxed">{data.leakSummary}</p>
         {data.coinFlipCount > 0 && (
@@ -93,7 +93,7 @@ export function Scorecard({
 
       {/* False positives — opening dominated junk */}
       {data.falsePositives.length > 0 && (
-        <div className="glass rounded-xl p-4">
+        <div className="glass rounded-2xl p-4">
           <p className="text-[10px] uppercase tracking-widest text-crimson font-bold mb-2">
             Opened too much ({data.falsePositives.length})
           </p>
@@ -110,7 +110,7 @@ export function Scorecard({
 
       {/* False negatives — folding playable hands */}
       {data.falseNegatives.length > 0 && (
-        <div className="glass rounded-xl p-4">
+        <div className="glass rounded-2xl p-4">
           <p className="text-[10px] uppercase tracking-widest text-steel font-bold mb-2">
             Folded too much ({data.falseNegatives.length})
           </p>

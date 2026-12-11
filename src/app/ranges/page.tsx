@@ -44,7 +44,7 @@ export default function RangesPage() {
         <div className="flex items-center justify-between mb-1">
           <h1
             className="text-2xl font-bold text-gold-light"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+           
           >
             Range Academy
           </h1>
@@ -77,7 +77,7 @@ export default function RangesPage() {
                       }}
                       className={`px-3 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all whitespace-nowrap ${
                         position === pos
-                          ? 'bg-gold/20 text-gold border border-gold/30'
+                          ? 'bg-gold text-[#2a1700] border border-gold'
                           : 'text-gold-light/40 hover:text-gold-light/60 border border-transparent'
                       }`}
                     >
@@ -89,7 +89,7 @@ export default function RangesPage() {
             )}
 
             {/* Why ranges matter — collapsible intro */}
-            <div className="glass rounded-xl mb-4 overflow-hidden">
+            <div className="glass rounded-2xl mb-4 overflow-hidden">
               <button
                 onClick={() => setShowWhy((v) => !v)}
                 className="w-full flex items-center justify-between px-4 py-3 text-left"
@@ -191,7 +191,7 @@ export default function RangesPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className="glass rounded-xl p-4"
+                className="glass rounded-2xl p-4"
               >
                 <div className="flex justify-between items-start">
                   <div>

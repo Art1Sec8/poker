@@ -23,7 +23,7 @@ export function ModeSwitcher({
           onClick={() => onChange(m.id)}
           className={`flex-1 px-3 py-1.5 rounded-md text-xs font-bold tracking-wide uppercase transition-all ${
             mode === m.id
-              ? 'bg-gold/20 text-gold border border-gold/30'
+              ? 'bg-gold text-[#2a1700] border border-gold'
               : 'text-gold-light/40 hover:text-gold-light/60 border border-transparent'
           }`}
         >

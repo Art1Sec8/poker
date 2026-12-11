@@ -40,7 +40,7 @@ export function RangeMatrix({
   graded,
 }: RangeMatrixProps) {
   return (
-    <div className="glass rounded-xl p-2" style={{ containerType: 'inline-size' }}>
+    <div className="glass rounded-2xl p-2" style={{ containerType: 'inline-size' }}>
       <div
         className="grid gap-0.5 w-full"
         style={{ gridTemplateColumns: 'repeat(13, 1fr)' }}

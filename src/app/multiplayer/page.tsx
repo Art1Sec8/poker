@@ -8,6 +8,7 @@ import { useMultiplayer } from '@/hooks/useMultiplayer';
 import { GameVariantToggle } from '@/components/shared/GameVariantToggle';
 import { PokerTable } from '@/components/play/PokerTable';
 import { BettingControls } from '@/components/play/BettingControls';
+import { Icon } from '@/components/ui/Icon';
 
 type Screen = 'lobby' | 'room' | 'playing';
 
@@ -25,6 +26,38 @@ export default function MultiplayerPage() {
   const [blinds, setBlinds] = useState({ small: 5, big: 10 });
   const [buyIn, setBuyIn] = useState(1000);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Remember the player's name, and prefill the room code from an invite
+  // link (/multiplayer?room=CODE) so family can join with one tap.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('poker-player-name');
+      // Read after mount so the server-rendered markup still matches.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved) setPlayerName(saved);
+    } catch { /* storage unavailable */ }
+    const room = new URLSearchParams(window.location.search).get('room');
+    if (room) setJoinCode(room.toUpperCase().slice(0, 6));
+  }, []);
+
+  function rememberName() {
+    try { localStorage.setItem('poker-player-name', playerName.trim()); } catch { /* ignore */ }
+  }
+
+  async function handleInvite() {
+    if (!mp.roomState) return;
+    const url = `${window.location.origin}/multiplayer?room=${mp.roomState.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Join my poker table', text: `Join my table with code ${mp.roomState.id}`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch { /* share sheet dismissed */ }
+  }
 
   // Auto-scroll chat
   useEffect(() => {
@@ -49,6 +82,7 @@ export default function MultiplayerPage() {
 
   function handleCreateRoom() {
     if (!playerName.trim()) return;
+    rememberName();
     mp.createRoom({
       variant,
       smallBlind: blinds.small,
@@ -62,6 +96,7 @@ export default function MultiplayerPage() {
 
   function handleJoinRoom() {
     if (!playerName.trim() || !joinCode.trim()) return;
+    rememberName();
     mp.joinRoom(joinCode.trim(), playerName.trim());
   }
 
@@ -93,15 +128,18 @@ export default function MultiplayerPage() {
       <main className="min-h-screen pb-24 pt-6">
         <div className="max-w-lg mx-auto px-4">
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold text-gold-light" style={{ fontFamily: "'Playfair Display', serif" }}>
-              Multiplayer
-            </h1>
+            <div>
+              <h1 className="text-3xl font-bold text-white">
+                Multiplayer
+              </h1>
+              <p className="text-sm text-white/55 mt-0.5">One table, everyone on their own phone.</p>
+            </div>
             <GameVariantToggle />
           </div>
 
           {/* Player name */}
-          <div className="glass rounded-xl p-4 mb-4">
-            <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2 block">
+          <div className="glass rounded-2xl p-4 mb-4">
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
               Your Name
             </label>
             <input
@@ -110,29 +148,29 @@ export default function MultiplayerPage() {
               onChange={e => setPlayerName(e.target.value)}
               maxLength={16}
               placeholder="Enter your name..."
-              className="w-full bg-midnight/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-gold-light placeholder:text-gold-light/30 focus:outline-none focus:border-gold/30"
+              className="w-full h-12 bg-[#0b1220] border border-white/15 rounded-xl px-3.5 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-gold"
             />
           </div>
 
           {/* Create Room */}
-          <div className="glass rounded-xl p-4 mb-4">
-            <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-3 block">
+          <div className="glass rounded-2xl p-4 mb-4">
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
               Create Room
             </label>
 
             <div className="space-y-3">
               {/* AI Opponents */}
               <div>
-                <label className="text-[10px] text-gold/40 uppercase tracking-widest mb-1 block">AI Opponents</label>
+                <label className="text-[11px] text-white/45 uppercase tracking-wider mb-1 block">AI Opponents</label>
                 <div className="flex gap-2">
                   {[0, 1, 2, 3, 4].map(n => (
                     <button
                       key={n}
                       onClick={() => setAICount(n)}
-                      className={`w-9 h-9 rounded-lg font-bold text-xs transition-all ${
+                      className={`flex-1 h-10 rounded-xl font-bold text-sm transition-all ${
                         aiCount === n
-                          ? 'bg-gold/20 text-gold border border-gold/30'
-                          : 'text-gold-light/40 hover:text-gold-light/60 border border-white/5'
+                          ? 'bg-gold text-[#2a1700] border border-gold'
+                          : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                       }`}
                     >
                       {n}
@@ -143,16 +181,16 @@ export default function MultiplayerPage() {
 
               {aiCount > 0 && (
                 <div>
-                  <label className="text-[10px] text-gold/40 uppercase tracking-widest mb-1 block">AI Difficulty</label>
+                  <label className="text-[11px] text-white/45 uppercase tracking-wider mb-1 block">AI Difficulty</label>
                   <div className="flex gap-2">
                     {(['fish', 'regular', 'shark', 'random'] as const).map(d => (
                       <button
                         key={d}
                         onClick={() => setAIDifficulty(d)}
-                        className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold capitalize transition-all ${
+                        className={`flex-1 h-10 rounded-xl text-xs font-bold capitalize transition-all ${
                           aiDifficulty === d
-                            ? 'bg-gold/20 text-gold border border-gold/30'
-                            : 'text-gold-light/40 hover:text-gold-light/60 border border-white/5'
+                            ? 'bg-gold text-[#2a1700] border border-gold'
+                            : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                         }`}
                       >
                         {d}
@@ -164,16 +202,16 @@ export default function MultiplayerPage() {
 
               {/* Blinds */}
               <div>
-                <label className="text-[10px] text-gold/40 uppercase tracking-widest mb-1 block">Blinds</label>
+                <label className="text-[11px] text-white/45 uppercase tracking-wider mb-1 block">Blinds</label>
                 <div className="flex gap-2">
                   {[{ s: 1, b: 2 }, { s: 5, b: 10 }, { s: 25, b: 50 }, { s: 50, b: 100 }].map(bl => (
                     <button
                       key={bl.s}
                       onClick={() => setBlinds({ small: bl.s, big: bl.b })}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      className={`flex-1 h-10 rounded-xl text-xs font-bold transition-all ${
                         blinds.small === bl.s
-                          ? 'bg-gold/20 text-gold border border-gold/30'
-                          : 'text-gold-light/40 hover:text-gold-light/60 border border-white/5'
+                          ? 'bg-gold text-[#2a1700] border border-gold'
+                          : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                       }`}
                     >
                       {bl.s}/{bl.b}
@@ -184,16 +222,16 @@ export default function MultiplayerPage() {
 
               {/* Buy-in */}
               <div>
-                <label className="text-[10px] text-gold/40 uppercase tracking-widest mb-1 block">Buy-in</label>
+                <label className="text-[11px] text-white/45 uppercase tracking-wider mb-1 block">Buy-in</label>
                 <div className="flex gap-2">
                   {[500, 1000, 2000, 5000].map(amt => (
                     <button
                       key={amt}
                       onClick={() => setBuyIn(amt)}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      className={`flex-1 h-10 rounded-xl text-xs font-bold transition-all ${
                         buyIn === amt
-                          ? 'bg-gold/20 text-gold border border-gold/30'
-                          : 'text-gold-light/40 hover:text-gold-light/60 border border-white/5'
+                          ? 'bg-gold text-[#2a1700] border border-gold'
+                          : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                       }`}
                     >
                       ${amt}
@@ -208,15 +246,15 @@ export default function MultiplayerPage() {
               whileTap={{ scale: 0.98 }}
               onClick={handleCreateRoom}
               disabled={!playerName.trim()}
-              className="w-full mt-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-gold-dark to-gold text-background shadow-lg shadow-gold/20 disabled:opacity-30"
+              className="w-full mt-4 h-13 py-3.5 rounded-2xl font-display font-bold text-base btn-primary disabled:opacity-30"
             >
               Create Room
             </motion.button>
           </div>
 
           {/* Join Room */}
-          <div className="glass rounded-xl p-4">
-            <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2 block">
+          <div className="glass rounded-2xl p-4">
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
               Join Room
             </label>
             <div className="flex gap-2">
@@ -226,14 +264,14 @@ export default function MultiplayerPage() {
                 onChange={e => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={6}
                 placeholder="Room code..."
-                className="flex-1 bg-midnight/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-gold-light placeholder:text-gold-light/30 focus:outline-none focus:border-gold/30 uppercase tracking-widest text-center font-mono"
+                className="flex-1 min-w-0 h-12 bg-[#0b1220] border border-white/15 rounded-xl px-3 text-base text-white placeholder:text-white/35 placeholder:tracking-normal focus:outline-none focus:border-gold uppercase tracking-[0.25em] text-center font-mono font-bold"
               />
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleJoinRoom}
                 disabled={!playerName.trim() || joinCode.length < 4}
-                className="px-6 py-2 rounded-xl font-bold text-sm bg-gold/20 text-gold border border-gold/30 disabled:opacity-30"
+                className="px-7 h-12 rounded-xl font-display font-bold text-base bg-steel text-white disabled:opacity-30"
               >
                 Join
               </motion.button>
@@ -241,7 +279,7 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Connection status */}
-          <div className="mt-4 flex items-center justify-center gap-2 text-[10px] text-gold-light/30">
+          <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-white/45">
             <div className={`w-2 h-2 rounded-full ${mp.isConnected ? 'bg-emerald-400' : 'bg-red-400'}`} />
             {mp.isConnected ? 'Connected' : 'Connecting...'}
           </div>
@@ -257,21 +295,31 @@ export default function MultiplayerPage() {
         <div className="max-w-lg mx-auto px-4">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
-            <button onClick={handleLeave} className="text-gold-light/50 text-sm hover:text-gold-light">
+            <button onClick={handleLeave} className="h-9 px-3.5 rounded-full bg-white/10 text-white/75 text-xs font-semibold">
               &larr; Leave
             </button>
-            <div className="text-center">
-              <h1 className="text-lg font-bold text-gold-light" style={{ fontFamily: "'Playfair Display', serif" }}>
-                Room
-              </h1>
-              <div className="text-gold font-mono tracking-[0.3em] text-lg font-bold" data-testid="room-code">{mp.roomState.id}</div>
-            </div>
-            <div className="w-16" />
+            <h1 className="text-lg font-bold text-white">
+              Room
+            </h1>
+            <div className="w-[76px]" />
+          </div>
+
+          {/* Room code + invite */}
+          <div className="rounded-2xl p-4 mb-4 text-center bg-[linear-gradient(150deg,#4f7dff,#2a3fd0)] shadow-[0_1px_0_rgba(255,255,255,0.3)_inset]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">Room code</p>
+            <div className="font-mono font-bold text-white text-4xl tracking-[0.3em] pl-[0.3em] my-1" data-testid="room-code">{mp.roomState.id}</div>
+            <button
+              onClick={handleInvite}
+              className="mt-2 inline-flex items-center gap-2 h-10 px-5 rounded-full bg-white text-[#1b2a9c] text-sm font-bold active:scale-95 transition-transform"
+            >
+              <Icon name="share" size={17} />
+              {copied ? 'Link copied' : 'Invite family'}
+            </button>
           </div>
 
           {/* Room info */}
-          <div className="glass rounded-xl p-4 mb-4">
-            <div className="flex justify-between text-[10px] text-gold/60 uppercase tracking-widest">
+          <div className="glass rounded-2xl p-4 mb-4">
+            <div className="flex justify-between text-[11px] font-semibold text-white/65 uppercase tracking-wider">
               <span>{mp.roomState.config.variant}</span>
               <span>Blinds {mp.roomState.config.smallBlind}/{mp.roomState.config.bigBlind}</span>
               <span>Buy-in ${mp.roomState.config.buyIn}</span>
@@ -279,21 +327,21 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Players */}
-          <div className="glass rounded-xl p-4 mb-4">
-            <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-3 block">
+          <div className="glass rounded-2xl p-4 mb-4">
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
               Players ({mp.roomState.players.length + mp.roomState.aiCount})
             </label>
             <div className="space-y-2">
               {mp.roomState.players.map(p => (
-                <div key={p.seatIndex} className="flex items-center justify-between py-1.5 px-2 rounded-lg bg-midnight/30">
+                <div key={p.seatIndex} className="flex items-center justify-between py-2 px-2.5 rounded-xl bg-[#0b1220]/70">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-gold/10 flex items-center justify-center text-xs font-bold text-gold">
+                    <div className="w-8 h-8 rounded-full bg-[linear-gradient(145deg,#5ec8ff,#2a6df0)] flex items-center justify-center text-sm font-display font-extrabold text-white">
                       {p.name.charAt(0)}
                     </div>
-                    <span className="text-sm text-gold-light">{p.name}</span>
-                    {p.isHost && <span className="text-[8px] text-gold bg-gold/10 px-1.5 py-0.5 rounded-full uppercase tracking-wider">Host</span>}
+                    <span className="text-sm font-semibold text-white">{p.name}</span>
+                    {p.isHost && <span className="text-[9px] font-bold text-[#2a1700] bg-gold px-1.5 py-0.5 rounded-full uppercase tracking-wider">Host</span>}
                   </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${p.isReady ? 'text-emerald-400' : 'text-gold-light/30'}`}>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider ${p.isReady ? 'text-win' : 'text-white/40'}`}>
                     {p.isReady ? 'Ready' : 'Not Ready'}
                   </span>
                 </div>
@@ -301,7 +349,7 @@ export default function MultiplayerPage() {
               {mp.roomState.aiCount > 0 && (
                 <div className="flex items-center justify-between py-1.5 px-2 rounded-lg bg-midnight/30 opacity-60">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-steel/20 flex items-center justify-center text-xs">🤖</div>
+                    <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white/70">AI</div>
                     <span className="text-sm text-gold-light/60">{mp.roomState.aiCount} AI Player{mp.roomState.aiCount > 1 ? 's' : ''}</span>
                   </div>
                   <span className="text-[10px] font-bold text-emerald-400/60 uppercase tracking-wider">Ready</span>
@@ -311,13 +359,13 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Chat */}
-          <div className="glass rounded-xl p-4 mb-4">
-            <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2 block">Chat</label>
-            <div className="h-32 overflow-y-auto mb-2 space-y-1">
+          <div className="glass rounded-2xl p-4 mb-4">
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">Chat</label>
+            <div className="h-28 overflow-y-auto mb-2 space-y-1">
               {mp.chatMessages.map((msg, i) => (
-                <div key={i} className="text-xs">
-                  <span className={`font-semibold ${msg.sender === 'System' ? 'text-steel' : 'text-gold'}`}>{msg.sender}: </span>
-                  <span className="text-gold-light/60">{msg.text}</span>
+                <div key={i} className="text-[13px]">
+                  <span className={`font-semibold ${msg.sender === 'System' ? 'text-white/45' : 'text-gold'}`}>{msg.sender}: </span>
+                  <span className="text-white/80">{msg.text}</span>
                 </div>
               ))}
               <div ref={chatEndRef} />
@@ -329,9 +377,9 @@ export default function MultiplayerPage() {
                 onChange={e => setChatInput(e.target.value)}
                 maxLength={200}
                 placeholder="Type a message..."
-                className="flex-1 bg-midnight/50 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gold-light placeholder:text-gold-light/30 focus:outline-none focus:border-gold/30"
+                className="flex-1 min-w-0 h-10 bg-[#0b1220] border border-white/15 rounded-xl px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-gold"
               />
-              <button type="submit" className="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold/20 text-gold">
+              <button type="submit" className="px-4 h-10 rounded-xl text-sm font-bold bg-steel text-white">
                 Send
               </button>
             </form>
@@ -343,10 +391,10 @@ export default function MultiplayerPage() {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={mp.toggleReady}
-              className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${
+              className={`flex-1 h-14 rounded-2xl font-display font-bold text-base transition-all ${
                 mp.roomState.players.find(p => p.seatIndex === mp.mySeatIndex)?.isReady
-                  ? 'bg-emerald-900/40 text-emerald-300 border border-emerald-500/30'
-                  : 'bg-gold/20 text-gold border border-gold/30'
+                  ? 'bg-win text-[#03301c]'
+                  : 'bg-steel text-white'
               }`}
             >
               {mp.roomState.players.find(p => p.seatIndex === mp.mySeatIndex)?.isReady ? 'Ready!' : 'Ready Up'}
@@ -358,7 +406,7 @@ export default function MultiplayerPage() {
                 whileTap={{ scale: 0.98 }}
                 onClick={mp.startGame}
                 disabled={!mp.roomState.players.every(p => p.isReady)}
-                className="flex-1 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-gold-dark to-gold text-background disabled:opacity-30"
+                className="flex-1 h-14 rounded-2xl font-display font-bold text-base btn-primary disabled:opacity-30"
               >
                 Start Game
               </motion.button>
@@ -381,32 +429,34 @@ export default function MultiplayerPage() {
   }
 
   return (
-    <main className="min-h-screen pt-2 flex flex-col pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <main className="h-dvh overflow-hidden pt-2 flex flex-col pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 mb-1">
-        <button onClick={handleLeave} className="text-gold-light/50 text-xs hover:text-gold-light uppercase tracking-widest py-1">
+      <div className="h-10 shrink-0 flex items-center justify-between px-3">
+        <button onClick={handleLeave} className="h-9 px-3.5 rounded-full bg-white/10 text-white/75 text-xs font-semibold">
           Leave
         </button>
         <div className="text-center">
-          <div className="text-xs text-gold/50 uppercase tracking-widest font-semibold">
+          <div className="font-display text-sm font-bold text-white leading-tight">
             Hand #{mp.gameState.handNumber}
           </div>
-          <div className="text-[10px] text-gold/40 font-mono">{mp.roomState?.id}</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/45 leading-tight">
+            {mp.gameState.variant === 'plo' ? 'Omaha' : 'Hold’em'} &middot; Room <span className="font-mono">{mp.roomState?.id}</span>
+          </div>
         </div>
-        <button onClick={() => setShowChat(!showChat)} className="text-gold-light/50 text-xl hover:text-gold-light">
-          💬
+        <button onClick={() => setShowChat(!showChat)} aria-label="Chat" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
+          <Icon name="chat" size={18} />
         </button>
       </div>
 
       {/* Connection indicator */}
       {!mp.isConnected && (
-        <div className="mx-4 mb-2 py-1.5 px-3 rounded-lg bg-red-900/30 text-red-300 text-[10px] text-center font-semibold">
+        <div className="mx-4 mb-2 py-1.5 px-3 rounded-lg bg-crimson/20 text-[#ff9aab] text-xs text-center font-semibold">
           Reconnecting...
         </div>
       )}
 
       {/* Poker table */}
-      <div className="flex-1 flex items-center justify-center px-2">
+      <div className="flex-1 min-h-0 px-2 pb-1">
         <PokerTable
           state={mp.gameState}
           heroId={mp.mySeatIndex ?? undefined}
@@ -424,12 +474,12 @@ export default function MultiplayerPage() {
             exit={{ opacity: 0 }}
             className="px-4 mb-2"
           >
-            <div className="glass rounded-xl p-4 text-center">
-              <p className="text-gold font-bold text-lg mb-1" style={{ fontFamily: "'Playfair Display', serif" }}>
+            <div className="glass rounded-2xl p-3.5 text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50 mb-1">
                 Hand Complete
               </p>
               {mp.gameState.showdownResult && (
-                <p className="text-base font-semibold text-gold-light/90 mb-1">
+                <p className="font-display text-[17px] font-bold text-white leading-snug mb-1">
                   {(() => {
                     const r = mp.gameState!.showdownResult!;
                     const names = r.winners.map(w => (w.id === mp.mySeatIndex ? 'You' : w.name));
@@ -448,11 +498,11 @@ export default function MultiplayerPage() {
                   })()}
                 </p>
               )}
-              <p className="text-sm text-gold-light/50 mb-2">Next hand starting&hellip;</p>
+              <p className="text-sm text-white/55 mb-2">Next hand starting&hellip;</p>
               {isHost && (
                 <button
                   onClick={mp.startHand}
-                  className="w-full py-2 rounded-xl font-bold text-sm bg-gold/15 text-gold border border-gold/20 hover:bg-gold/25 transition-all"
+                  className="w-full h-12 rounded-2xl font-display font-bold text-base btn-primary"
                 >
                   Deal Now
                 </button>
@@ -482,18 +532,18 @@ export default function MultiplayerPage() {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 25 }}
-            className="fixed bottom-0 left-0 right-0 z-50 glass border-t border-gold/10 rounded-t-2xl"
+            className="fixed bottom-0 left-0 right-0 z-50 glass rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
           >
             <div className="max-w-lg mx-auto p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold">Chat</span>
-                <button onClick={() => setShowChat(false)} className="text-gold-light/40 text-sm">&times;</button>
+                <span className="text-[11px] text-white/55 uppercase tracking-wider font-semibold">Chat</span>
+                <button onClick={() => setShowChat(false)} aria-label="Close chat" className="w-8 h-8 rounded-full bg-white/10 text-white/70 text-lg leading-none">&times;</button>
               </div>
               <div className="h-40 overflow-y-auto mb-2 space-y-1">
                 {mp.chatMessages.map((msg, i) => (
-                  <div key={i} className="text-xs">
-                    <span className={`font-semibold ${msg.sender === 'System' ? 'text-steel' : 'text-gold'}`}>{msg.sender}: </span>
-                    <span className="text-gold-light/60">{msg.text}</span>
+                  <div key={i} className="text-[13px]">
+                    <span className={`font-semibold ${msg.sender === 'System' ? 'text-white/45' : 'text-gold'}`}>{msg.sender}: </span>
+                    <span className="text-white/80">{msg.text}</span>
                   </div>
                 ))}
                 <div ref={chatEndRef} />
@@ -505,9 +555,9 @@ export default function MultiplayerPage() {
                   onChange={e => setChatInput(e.target.value)}
                   maxLength={200}
                   placeholder="Type a message..."
-                  className="flex-1 bg-midnight/50 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gold-light placeholder:text-gold-light/30 focus:outline-none focus:border-gold/30"
+                  className="flex-1 min-w-0 h-10 bg-[#0b1220] border border-white/15 rounded-xl px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-gold"
                 />
-                <button type="submit" className="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold/20 text-gold">
+                <button type="submit" className="px-4 h-10 rounded-xl text-sm font-bold bg-steel text-white">
                   Send
                 </button>
               </form>
@@ -529,7 +579,7 @@ function ErrorToast({ error }: { error: string | null }) {
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 50 }}
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-red-900/80 text-red-200 text-xs font-semibold px-4 py-2 rounded-full border border-red-500/30"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-crimson text-white text-sm font-semibold px-4 py-2 rounded-full shadow-lg"
         >
           {error}
         </motion.div>

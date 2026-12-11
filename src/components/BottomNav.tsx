@@ -1,34 +1,44 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useUI } from '@/context/UIContext';
+import { Icon, IconName } from '@/components/ui/Icon';
 
-const ITEMS = [
-  { href: '/', icon: '🏠', label: 'Home' },
-  { href: '/quiz', icon: '🎯', label: 'Quiz' },
-  { href: '/ranges', icon: '📊', label: 'Ranges' },
-  { href: '/play', icon: '🃏', label: 'Play' },
-  { href: '/multiplayer', icon: '👥', label: 'Multi' },
-  { href: '/history', icon: '📜', label: 'History' },
+const ITEMS: { href: string; icon: IconName; label: string }[] = [
+  { href: '/', icon: 'home', label: 'Home' },
+  { href: '/play', icon: 'play', label: 'Play' },
+  { href: '/multiplayer', icon: 'multi', label: 'Family' },
+  { href: '/quiz', icon: 'quiz', label: 'Quiz' },
+  { href: '/ranges', icon: 'ranges', label: 'Ranges' },
+  { href: '/history', icon: 'history', label: 'History' },
 ];
 
 export function BottomNav() {
   const { immersive } = useUI();
+  const pathname = usePathname();
   // During a live game the table owns the screen — the nav gets out of the way.
   if (immersive) return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 glass border-t border-gold/10 safe-area-bottom">
-      <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-1">
-        {ITEMS.map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            className="flex flex-col items-center justify-center gap-0.5 text-gold-light/60 hover:text-gold active:text-gold transition-colors min-w-[44px] min-h-[44px] px-1"
-          >
-            <span className="text-2xl leading-none">{item.icon}</span>
-            <span className="text-[11px] font-medium tracking-wide uppercase">{item.label}</span>
-          </a>
-        ))}
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#0e1626]/95 backdrop-blur border-t border-white/10 safe-area-bottom">
+      <div className="flex items-stretch justify-around h-16 max-w-lg mx-auto px-1">
+        {ITEMS.map((item) => {
+          const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+          return (
+            <a
+              key={item.href}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex flex-1 flex-col items-center justify-center gap-1 min-w-[44px] transition-colors ${
+                active ? 'text-gold' : 'text-white/55 hover:text-white'
+              }`}
+            >
+              {active && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-gold" />}
+              <Icon name={item.icon} size={22} />
+              <span className="text-[10px] font-semibold tracking-wide">{item.label}</span>
+            </a>
+          );
+        })}
       </div>
     </nav>
   );

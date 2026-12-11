@@ -38,15 +38,15 @@ export default function EquityPage() {
       <div className="max-w-lg mx-auto px-4">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gold-light" style={{ fontFamily: "'Playfair Display', serif" }}>
+          <h1 className="text-2xl font-bold text-gold-light">
             Equity Calculator
           </h1>
           <GameVariantToggle />
         </div>
 
         {/* Hand 1 */}
-        <div className="glass rounded-xl p-4 mb-3" data-testid="equity-hand-1">
-          <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2 block">
+        <div className="glass rounded-2xl p-4 mb-3" data-testid="equity-hand-1">
+          <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
             Hand 1 ({handSize} cards)
           </label>
           <CardPicker
@@ -62,8 +62,8 @@ export default function EquityPage() {
         <div className="text-center text-gold/40 text-xs font-bold tracking-widest my-1">VS</div>
 
         {/* Hand 2 */}
-        <div className="glass rounded-xl p-4 mb-3" data-testid="equity-hand-2">
-          <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2 block">
+        <div className="glass rounded-2xl p-4 mb-3" data-testid="equity-hand-2">
+          <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
             Hand 2 ({handSize} cards)
           </label>
           <CardPicker
@@ -76,8 +76,8 @@ export default function EquityPage() {
         </div>
 
         {/* Board */}
-        <div className="glass rounded-xl p-4 mb-4" data-testid="equity-board">
-          <label className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-2 block">
+        <div className="glass rounded-2xl p-4 mb-4" data-testid="equity-board">
+          <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
             Board (0-5 cards)
           </label>
           <CardPicker
@@ -94,7 +94,7 @@ export default function EquityPage() {
           <button
             onClick={handleCalculate}
             disabled={!canCalculate}
-            className="flex-1 py-3 rounded-xl font-bold text-sm tracking-wide uppercase transition-all bg-gradient-to-r from-gold-dark to-gold text-background disabled:opacity-30 disabled:cursor-not-allowed hover:shadow-lg hover:shadow-gold/20"
+            className="flex-1 py-3 rounded-xl font-bold text-sm tracking-wide uppercase transition-all btn-primary disabled:opacity-30 disabled:cursor-not-allowed hover:shadow-lg hover:shadow-gold/20"
           >
             {isRunning ? 'Calculating...' : 'Calculate'}
           </button>
@@ -111,10 +111,10 @@ export default function EquityPage() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass rounded-xl p-5"
+            className="glass rounded-2xl p-5"
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold">Results</span>
+              <span className="text-[11px] text-white/55 uppercase tracking-wider font-semibold">Results</span>
               <span className="text-[10px] text-gold-light/30">{result.samples.toLocaleString()} samples</span>
             </div>
 

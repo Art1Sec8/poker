@@ -47,7 +47,7 @@ export default function HistoryPage() {
     <main className="min-h-screen pb-24 pt-6">
       <div className="max-w-lg mx-auto px-4">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gold-light" style={{ fontFamily: "'Playfair Display', serif" }}>
+          <h1 className="text-2xl font-bold text-gold-light">
             Hand History
           </h1>
           {hands.length > 0 && (
@@ -81,7 +81,7 @@ export default function HistoryPage() {
         {selectedIndex === null && (
           <div className="space-y-2">
             {hands.length === 0 ? (
-              <div className="glass rounded-xl p-8 text-center">
+              <div className="glass rounded-2xl p-8 text-center">
                 <div className="text-2xl mb-2">📜</div>
                 <p className="text-sm text-gold-light/40">No hands played yet.</p>
                 <p className="text-[10px] text-gold-light/25 mt-1">
@@ -102,7 +102,7 @@ export default function HistoryPage() {
                   >
                     <button
                       onClick={() => setSelectedIndex(i)}
-                      className="w-full glass rounded-xl p-3 text-left hover:border-gold/30 transition-all group"
+                      className="w-full glass rounded-2xl p-3 text-left hover:border-gold/30 transition-all group"
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-2">

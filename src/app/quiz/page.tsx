@@ -77,11 +77,11 @@ export default function QuizPage() {
     ? [
         { type: 'fold', label: 'Fold', color: 'bg-red-900/60 hover:bg-red-800/80' },
         { type: 'call', label: `Call $${currentScenario.toCall}`, color: 'bg-steel/60 hover:bg-steel/80' },
-        { type: 'raise', label: 'Raise', color: 'bg-gradient-to-r from-gold-dark to-gold text-background' },
+        { type: 'raise', label: 'Raise', color: 'btn-primary' },
       ]
     : [
         { type: 'check', label: 'Check', color: 'bg-steel/60 hover:bg-steel/80' },
-        { type: 'bet', label: 'Bet', color: 'bg-gradient-to-r from-gold-dark to-gold text-background' },
+        { type: 'bet', label: 'Bet', color: 'btn-primary' },
       ];
 
   return (
@@ -89,14 +89,14 @@ export default function QuizPage() {
       <div className="max-w-lg mx-auto px-4">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold text-gold-light" style={{ fontFamily: "'Playfair Display', serif" }}>
+          <h1 className="text-2xl font-bold text-gold-light">
             Hand Quiz
           </h1>
           <GameVariantToggle />
         </div>
 
         {/* Stats bar */}
-        <div className="flex items-center justify-between mb-4 text-[10px] text-gold/60 uppercase tracking-widest font-semibold">
+        <div className="flex items-center justify-between mb-4 text-[11px] text-white/55 uppercase tracking-wider font-semibold">
           <span>
             {stats.correct}/{stats.total} correct ({stats.total > 0 ? ((stats.correct / stats.total) * 100).toFixed(0) : 0}%)
           </span>
@@ -111,7 +111,7 @@ export default function QuizPage() {
               onClick={() => setDifficulty(d)}
               className={`px-3 py-1.5 rounded-md text-[10px] font-semibold tracking-wide uppercase transition-all ${
                 difficulty === d
-                  ? 'bg-gold/20 text-gold border border-gold/30'
+                  ? 'bg-gold text-[#2a1700] border border-gold'
                   : 'text-gold-light/40 hover:text-gold-light/60 border border-transparent'
               }`}
             >
@@ -121,7 +121,7 @@ export default function QuizPage() {
         </div>
 
         {/* Scenario card */}
-        <div className="glass rounded-xl p-5 mb-4">
+        <div className="glass rounded-2xl p-5 mb-4">
           {/* Context info */}
           <div className="flex items-center justify-between mb-4 text-[10px] text-gold/60">
             <span className="uppercase tracking-widest font-semibold">{currentScenario.street}</span>
@@ -188,7 +188,7 @@ export default function QuizPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className={`glass rounded-xl p-4 mb-4 border ${
+              className={`glass rounded-2xl p-4 mb-4 border ${
                 isCorrect ? 'border-emerald-500/30' : 'border-red-500/30'
               }`}
             >

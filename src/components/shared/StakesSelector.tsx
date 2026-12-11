@@ -21,7 +21,7 @@ export function StakesSelector() {
           onClick={() => setStakes(s.level)}
           className={`px-3 py-1.5 rounded-md text-[10px] font-semibold tracking-wide uppercase transition-all ${
             stakes === s.level
-              ? 'bg-gold/20 text-gold border border-gold/30'
+              ? 'bg-gold text-[#2a1700] border border-gold'
               : 'text-gold-light/40 hover:text-gold-light/60 border border-transparent'
           }`}
           title={s.blinds}
