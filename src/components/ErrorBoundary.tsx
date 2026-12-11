@@ -29,12 +29,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.hasError) {
       return (
         <div className="min-h-screen flex items-center justify-center px-4">
-          <div className="glass rounded-2xl p-8 max-w-md text-center">
+          <div className="glass rounded-[14px] p-8 max-w-md text-center">
             <div className="text-3xl mb-3">🃏</div>
-            <h2 className="text-lg font-bold text-gold-light mb-2">
+            <h2 className="text-lg font-bold text-mist mb-2">
               Something went wrong
             </h2>
-            <p className="text-sm text-gold-light/40 mb-4">
+            <p className="text-sm text-mist/40 mb-4">
               The game encountered an unexpected error.
             </p>
             {this.state.error && (

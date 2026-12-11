@@ -43,7 +43,7 @@ export function SessionStats({ stats, isOpen, onToggle }: SessionStatsProps) {
             initial={{ opacity: 0, x: 200 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 200 }}
-            className="fixed top-14 right-4 z-40 w-56 glass rounded-2xl p-4"
+            className="fixed top-14 right-4 z-40 w-56 glass rounded-[14px] p-4"
           >
             <h3 className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3">
               Session Stats
@@ -83,8 +83,8 @@ export function SessionStats({ stats, isOpen, onToggle }: SessionStatsProps) {
 function StatRow({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex justify-between items-center" title={hint}>
-      <span className="text-[11px] text-gold-light/50">{label}</span>
-      <span className="text-sm font-bold text-gold">{value}</span>
+      <span className="text-[11px] text-mist/50">{label}</span>
+      <span className="text-sm font-bold text-accent">{value}</span>
     </div>
   );
 }

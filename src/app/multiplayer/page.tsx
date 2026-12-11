@@ -138,7 +138,7 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Player name */}
-          <div className="glass rounded-2xl p-4 mb-4">
+          <div className="glass rounded-[14px] p-4 mb-4">
             <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
               Your Name
             </label>
@@ -148,12 +148,12 @@ export default function MultiplayerPage() {
               onChange={e => setPlayerName(e.target.value)}
               maxLength={16}
               placeholder="Enter your name..."
-              className="w-full h-12 bg-[#0b1220] border border-white/15 rounded-xl px-3.5 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-gold"
+              className="w-full h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3.5 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-accent"
             />
           </div>
 
           {/* Create Room */}
-          <div className="glass rounded-2xl p-4 mb-4">
+          <div className="glass rounded-[14px] p-4 mb-4">
             <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
               Create Room
             </label>
@@ -169,7 +169,7 @@ export default function MultiplayerPage() {
                       onClick={() => setAICount(n)}
                       className={`flex-1 h-10 rounded-xl font-bold text-sm transition-all ${
                         aiCount === n
-                          ? 'bg-gold text-[#2a1700] border border-gold'
+                          ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                           : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                       }`}
                     >
@@ -189,7 +189,7 @@ export default function MultiplayerPage() {
                         onClick={() => setAIDifficulty(d)}
                         className={`flex-1 h-10 rounded-xl text-xs font-bold capitalize transition-all ${
                           aiDifficulty === d
-                            ? 'bg-gold text-[#2a1700] border border-gold'
+                            ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                             : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                         }`}
                       >
@@ -210,7 +210,7 @@ export default function MultiplayerPage() {
                       onClick={() => setBlinds({ small: bl.s, big: bl.b })}
                       className={`flex-1 h-10 rounded-xl text-xs font-bold transition-all ${
                         blinds.small === bl.s
-                          ? 'bg-gold text-[#2a1700] border border-gold'
+                          ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                           : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                       }`}
                     >
@@ -230,7 +230,7 @@ export default function MultiplayerPage() {
                       onClick={() => setBuyIn(amt)}
                       className={`flex-1 h-10 rounded-xl text-xs font-bold transition-all ${
                         buyIn === amt
-                          ? 'bg-gold text-[#2a1700] border border-gold'
+                          ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                           : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                       }`}
                     >
@@ -246,14 +246,14 @@ export default function MultiplayerPage() {
               whileTap={{ scale: 0.98 }}
               onClick={handleCreateRoom}
               disabled={!playerName.trim()}
-              className="w-full mt-4 h-13 py-3.5 rounded-2xl font-display font-bold text-base btn-primary disabled:opacity-30"
+              className="w-full mt-4 h-13 py-3.5 rounded-[14px] font-display font-bold text-base btn-primary disabled:opacity-30"
             >
               Create Room
             </motion.button>
           </div>
 
           {/* Join Room */}
-          <div className="glass rounded-2xl p-4">
+          <div className="glass rounded-[14px] p-4">
             <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
               Join Room
             </label>
@@ -264,14 +264,14 @@ export default function MultiplayerPage() {
                 onChange={e => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={6}
                 placeholder="Room code..."
-                className="flex-1 min-w-0 h-12 bg-[#0b1220] border border-white/15 rounded-xl px-3 text-base text-white placeholder:text-white/35 placeholder:tracking-normal focus:outline-none focus:border-gold uppercase tracking-[0.25em] text-center font-mono font-bold"
+                className="flex-1 min-w-0 h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3 text-base text-white placeholder:text-white/35 placeholder:tracking-normal focus:outline-none focus:border-accent uppercase tracking-[0.25em] text-center font-mono font-bold"
               />
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleJoinRoom}
                 disabled={!playerName.trim() || joinCode.length < 4}
-                className="px-7 h-12 rounded-xl font-display font-bold text-base bg-steel text-white disabled:opacity-30"
+                className="px-7 h-12 rounded-xl font-display font-semibold text-base btn-glass disabled:opacity-30"
               >
                 Join
               </motion.button>
@@ -305,12 +305,12 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Room code + invite */}
-          <div className="rounded-2xl p-4 mb-4 text-center bg-[linear-gradient(150deg,#4f7dff,#2a3fd0)] shadow-[0_1px_0_rgba(255,255,255,0.3)_inset]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">Room code</p>
-            <div className="font-mono font-bold text-white text-4xl tracking-[0.3em] pl-[0.3em] my-1" data-testid="room-code">{mp.roomState.id}</div>
+          <div className="glass rounded-[14px] p-5 mb-4 text-center shadow-[0_0_60px_-24px_var(--accent)]">
+            <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-white/45">Room code</p>
+            <div className="font-mono font-semibold text-accent text-4xl tracking-[0.3em] pl-[0.3em] my-2 [text-shadow:0_0_24px_rgba(95,233,208,0.55)]" data-testid="room-code">{mp.roomState.id}</div>
             <button
               onClick={handleInvite}
-              className="mt-2 inline-flex items-center gap-2 h-10 px-5 rounded-full bg-white text-[#1b2a9c] text-sm font-bold active:scale-95 transition-transform"
+              className="mt-2 inline-flex items-center gap-2 h-10 px-5 rounded-full bg-white text-black text-sm font-semibold active:scale-95 transition-transform"
             >
               <Icon name="share" size={17} />
               {copied ? 'Link copied' : 'Invite family'}
@@ -318,7 +318,7 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Room info */}
-          <div className="glass rounded-2xl p-4 mb-4">
+          <div className="glass rounded-[14px] p-4 mb-4">
             <div className="flex justify-between text-[11px] font-semibold text-white/65 uppercase tracking-wider">
               <span>{mp.roomState.config.variant}</span>
               <span>Blinds {mp.roomState.config.smallBlind}/{mp.roomState.config.bigBlind}</span>
@@ -327,19 +327,19 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Players */}
-          <div className="glass rounded-2xl p-4 mb-4">
+          <div className="glass rounded-[14px] p-4 mb-4">
             <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
               Players ({mp.roomState.players.length + mp.roomState.aiCount})
             </label>
             <div className="space-y-2">
               {mp.roomState.players.map(p => (
-                <div key={p.seatIndex} className="flex items-center justify-between py-2 px-2.5 rounded-xl bg-[#0b1220]/70">
+                <div key={p.seatIndex} className="flex items-center justify-between py-2 px-2.5 rounded-xl bg-[#0a0d11]/70">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-[linear-gradient(145deg,#5ec8ff,#2a6df0)] flex items-center justify-center text-sm font-display font-extrabold text-white">
+                    <div className="w-8 h-8 rounded-full bg-[radial-gradient(circle_at_30%_25%,#3a444f,#151a20_70%)] ring-1 ring-accent/70 flex items-center justify-center text-sm font-display font-semibold text-accent">
                       {p.name.charAt(0)}
                     </div>
                     <span className="text-sm font-semibold text-white">{p.name}</span>
-                    {p.isHost && <span className="text-[9px] font-bold text-[#2a1700] bg-gold px-1.5 py-0.5 rounded-full uppercase tracking-wider">Host</span>}
+                    {p.isHost && <span className="text-[9px] font-bold text-[#02130f] bg-accent px-1.5 py-0.5 rounded-full uppercase tracking-wider">Host</span>}
                   </div>
                   <span className={`text-[10px] font-bold uppercase tracking-wider ${p.isReady ? 'text-win' : 'text-white/40'}`}>
                     {p.isReady ? 'Ready' : 'Not Ready'}
@@ -350,7 +350,7 @@ export default function MultiplayerPage() {
                 <div className="flex items-center justify-between py-1.5 px-2 rounded-lg bg-midnight/30 opacity-60">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-white/70">AI</div>
-                    <span className="text-sm text-gold-light/60">{mp.roomState.aiCount} AI Player{mp.roomState.aiCount > 1 ? 's' : ''}</span>
+                    <span className="text-sm text-mist/60">{mp.roomState.aiCount} AI Player{mp.roomState.aiCount > 1 ? 's' : ''}</span>
                   </div>
                   <span className="text-[10px] font-bold text-emerald-400/60 uppercase tracking-wider">Ready</span>
                 </div>
@@ -359,12 +359,12 @@ export default function MultiplayerPage() {
           </div>
 
           {/* Chat */}
-          <div className="glass rounded-2xl p-4 mb-4">
+          <div className="glass rounded-[14px] p-4 mb-4">
             <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">Chat</label>
             <div className="h-28 overflow-y-auto mb-2 space-y-1">
               {mp.chatMessages.map((msg, i) => (
                 <div key={i} className="text-[13px]">
-                  <span className={`font-semibold ${msg.sender === 'System' ? 'text-white/45' : 'text-gold'}`}>{msg.sender}: </span>
+                  <span className={`font-semibold ${msg.sender === 'System' ? 'text-white/45' : 'text-accent'}`}>{msg.sender}: </span>
                   <span className="text-white/80">{msg.text}</span>
                 </div>
               ))}
@@ -377,9 +377,9 @@ export default function MultiplayerPage() {
                 onChange={e => setChatInput(e.target.value)}
                 maxLength={200}
                 placeholder="Type a message..."
-                className="flex-1 min-w-0 h-10 bg-[#0b1220] border border-white/15 rounded-xl px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-gold"
+                className="flex-1 min-w-0 h-10 bg-[#0a0d11] border border-white/15 rounded-xl px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-accent"
               />
-              <button type="submit" className="px-4 h-10 rounded-xl text-sm font-bold bg-steel text-white">
+              <button type="submit" className="px-4 h-10 rounded-xl text-sm font-semibold btn-glass">
                 Send
               </button>
             </form>
@@ -391,10 +391,10 @@ export default function MultiplayerPage() {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={mp.toggleReady}
-              className={`flex-1 h-14 rounded-2xl font-display font-bold text-base transition-all ${
+              className={`flex-1 h-14 rounded-[14px] font-display font-bold text-base transition-all ${
                 mp.roomState.players.find(p => p.seatIndex === mp.mySeatIndex)?.isReady
-                  ? 'bg-win text-[#03301c]'
-                  : 'bg-steel text-white'
+                  ? 'bg-win/15 text-win ring-1 ring-win/60'
+                  : 'btn-glass'
               }`}
             >
               {mp.roomState.players.find(p => p.seatIndex === mp.mySeatIndex)?.isReady ? 'Ready!' : 'Ready Up'}
@@ -406,7 +406,7 @@ export default function MultiplayerPage() {
                 whileTap={{ scale: 0.98 }}
                 onClick={mp.startGame}
                 disabled={!mp.roomState.players.every(p => p.isReady)}
-                className="flex-1 h-14 rounded-2xl font-display font-bold text-base btn-primary disabled:opacity-30"
+                className="flex-1 h-14 rounded-[14px] font-display font-bold text-base btn-primary disabled:opacity-30"
               >
                 Start Game
               </motion.button>
@@ -423,7 +423,7 @@ export default function MultiplayerPage() {
   if (!mp.gameState) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <div className="text-gold/50 animate-pulse">Waiting for game...</div>
+        <div className="text-accent/50 animate-pulse">Waiting for game...</div>
       </main>
     );
   }
@@ -474,7 +474,7 @@ export default function MultiplayerPage() {
             exit={{ opacity: 0 }}
             className="px-4 mb-2"
           >
-            <div className="glass rounded-2xl p-3.5 text-center">
+            <div className="glass rounded-[14px] p-3.5 text-center">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50 mb-1">
                 Hand Complete
               </p>
@@ -502,7 +502,7 @@ export default function MultiplayerPage() {
               {isHost && (
                 <button
                   onClick={mp.startHand}
-                  className="w-full h-12 rounded-2xl font-display font-bold text-base btn-primary"
+                  className="w-full h-12 rounded-[14px] font-display font-bold text-base btn-primary"
                 >
                   Deal Now
                 </button>
@@ -542,7 +542,7 @@ export default function MultiplayerPage() {
               <div className="h-40 overflow-y-auto mb-2 space-y-1">
                 {mp.chatMessages.map((msg, i) => (
                   <div key={i} className="text-[13px]">
-                    <span className={`font-semibold ${msg.sender === 'System' ? 'text-white/45' : 'text-gold'}`}>{msg.sender}: </span>
+                    <span className={`font-semibold ${msg.sender === 'System' ? 'text-white/45' : 'text-accent'}`}>{msg.sender}: </span>
                     <span className="text-white/80">{msg.text}</span>
                   </div>
                 ))}
@@ -555,9 +555,9 @@ export default function MultiplayerPage() {
                   onChange={e => setChatInput(e.target.value)}
                   maxLength={200}
                   placeholder="Type a message..."
-                  className="flex-1 min-w-0 h-10 bg-[#0b1220] border border-white/15 rounded-xl px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-gold"
+                  className="flex-1 min-w-0 h-10 bg-[#0a0d11] border border-white/15 rounded-xl px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-accent"
                 />
-                <button type="submit" className="px-4 h-10 rounded-xl text-sm font-bold bg-steel text-white">
+                <button type="submit" className="px-4 h-10 rounded-xl text-sm font-semibold btn-glass">
                   Send
                 </button>
               </form>

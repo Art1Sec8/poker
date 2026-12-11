@@ -47,7 +47,7 @@ export default function HistoryPage() {
     <main className="min-h-screen pb-24 pt-6">
       <div className="max-w-lg mx-auto px-4">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gold-light">
+          <h1 className="text-2xl font-bold text-mist">
             Hand History
           </h1>
           {hands.length > 0 && (
@@ -81,10 +81,10 @@ export default function HistoryPage() {
         {selectedIndex === null && (
           <div className="space-y-2">
             {hands.length === 0 ? (
-              <div className="glass rounded-2xl p-8 text-center">
+              <div className="glass rounded-[14px] p-8 text-center">
                 <div className="text-2xl mb-2">📜</div>
-                <p className="text-sm text-gold-light/40">No hands played yet.</p>
-                <p className="text-[10px] text-gold-light/25 mt-1">
+                <p className="text-sm text-mist/40">No hands played yet.</p>
+                <p className="text-[10px] text-mist/25 mt-1">
                   Play some hands in the Play tab and they&apos;ll appear here.
                 </p>
               </div>
@@ -102,14 +102,14 @@ export default function HistoryPage() {
                   >
                     <button
                       onClick={() => setSelectedIndex(i)}
-                      className="w-full glass rounded-2xl p-3 text-left hover:border-gold/30 transition-all group"
+                      className="w-full glass rounded-[14px] p-3 text-left hover:border-accent/30 transition-all group"
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-gold">#{hand.handNumber}</span>
-                          <span className="text-[9px] text-gold/40 uppercase tracking-wider">{hand.variant}</span>
+                          <span className="text-xs font-bold text-accent">#{hand.handNumber}</span>
+                          <span className="text-[9px] text-accent/40 uppercase tracking-wider">{hand.variant}</span>
                         </div>
-                        <span className="text-[9px] text-gold-light/30">
+                        <span className="text-[9px] text-mist/30">
                           {new Date(hand.timestamp).toLocaleTimeString()}
                         </span>
                       </div>
@@ -123,15 +123,15 @@ export default function HistoryPage() {
                           {/* Board */}
                           {hand.board.length > 0 && (
                             <div className="flex items-center gap-1">
-                              <span className="text-[9px] text-gold/30 mx-1">|</span>
+                              <span className="text-[9px] text-accent/30 mx-1">|</span>
                               <CardGroup cards={hand.board} size="sm" overlap={true} />
                             </div>
                           )}
                         </div>
 
                         <div className="text-right">
-                          <div className="text-[10px] text-gold/50">Pot: ${hand.pot}</div>
-                          <div className="text-[9px] text-gold-light/30">{actionCount} actions</div>
+                          <div className="text-[10px] text-accent/50">Pot: ${hand.pot}</div>
+                          <div className="text-[9px] text-mist/30">{actionCount} actions</div>
                         </div>
                       </div>
                     </button>

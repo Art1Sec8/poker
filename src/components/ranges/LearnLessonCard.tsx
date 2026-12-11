@@ -35,11 +35,11 @@ export function LearnLessonCard({
       key={step.id}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass rounded-2xl p-5"
+      className="glass rounded-[14px] p-5"
     >
       {/* Stepper dots */}
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[10px] uppercase tracking-widest text-gold/60 font-bold">
+        <span className="text-[10px] uppercase tracking-widest text-accent/60 font-bold">
           {step.level} · {step.title}
         </span>
         <div className="flex gap-1">
@@ -47,14 +47,14 @@ export function LearnLessonCard({
             <span
               key={i}
               className={`w-1.5 h-1.5 rounded-full ${
-                i === index ? 'bg-gold' : 'bg-gold/25'
+                i === index ? 'bg-accent' : 'bg-accent/25'
               }`}
             />
           ))}
         </div>
       </div>
 
-      <p className="text-sm text-gold-light/70 leading-relaxed">{step.teachingText}</p>
+      <p className="text-sm text-mist/70 leading-relaxed">{step.teachingText}</p>
 
       {/* Widgets */}
       {step.widget === 'a9o-reveal' && (
@@ -74,14 +74,14 @@ export function LearnLessonCard({
         <button
           onClick={onPrev}
           disabled={index === 0}
-          className="flex-1 py-2 rounded-lg bg-white/5 text-gold-light/60 text-sm font-semibold hover:bg-white/10 transition-colors disabled:opacity-30"
+          className="flex-1 py-2 rounded-lg bg-white/5 text-mist/60 text-sm font-semibold hover:bg-white/10 transition-colors disabled:opacity-30"
         >
           Back
         </button>
         <button
           onClick={onNext}
           disabled={index === total - 1}
-          className="flex-1 py-2 rounded-lg bg-gold/20 text-gold text-sm font-semibold hover:bg-gold/30 transition-colors disabled:opacity-30"
+          className="flex-1 py-2 rounded-lg bg-accent/20 text-accent text-sm font-semibold hover:bg-accent/30 transition-colors disabled:opacity-30"
         >
           Next
         </button>
@@ -101,7 +101,7 @@ function A9oReveal({
   const inRange = freq >= 0.3;
   return (
     <div className="mt-4">
-      <p className="text-[10px] text-gold-light/40 uppercase tracking-widest mb-2">
+      <p className="text-[10px] text-mist/40 uppercase tracking-widest mb-2">
         A9o from this seat
       </p>
       <div className="flex gap-2 mb-3">
@@ -111,8 +111,8 @@ function A9oReveal({
             onClick={() => onSeatChange(s)}
             className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${
               currentSeat === s
-                ? 'bg-gold/25 text-gold border border-gold/40'
-                : 'bg-white/5 text-gold-light/50'
+                ? 'bg-accent/25 text-accent border border-accent/40'
+                : 'bg-white/5 text-mist/50'
             }`}
           >
             {s === 'UTG' ? 'Under the gun' : 'Button'}
@@ -149,12 +149,12 @@ function OpeningCounter({
           key={currentSeat}
           initial={{ scale: 0.85, opacity: 0.4 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="text-4xl font-bold text-gold"
+          className="text-4xl font-bold text-accent"
          
         >
           {pct.toFixed(0)}%
         </motion.span>
-        <p className="text-[10px] text-gold-light/40 uppercase tracking-widest mt-1">
+        <p className="text-[10px] text-mist/40 uppercase tracking-widest mt-1">
           of hands opened from {currentSeat}
         </p>
       </div>
@@ -165,8 +165,8 @@ function OpeningCounter({
             onClick={() => onSeatChange(s)}
             className={`flex-1 py-1.5 rounded-md text-xs font-bold transition-all ${
               currentSeat === s
-                ? 'bg-gold/25 text-gold border border-gold/40'
-                : 'bg-white/5 text-gold-light/50'
+                ? 'bg-accent/25 text-accent border border-accent/40'
+                : 'bg-white/5 text-mist/50'
             }`}
           >
             {s}
@@ -191,12 +191,12 @@ function SideBySide() {
         return (
           <div key={c.name} className="glass rounded-lg p-3">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-lg font-bold text-gold">{c.name}</span>
-              <span className="text-[9px] uppercase tracking-wider text-gold/60 font-bold">
+              <span className="text-lg font-bold text-accent">{c.name}</span>
+              <span className="text-[9px] uppercase tracking-wider text-accent/60 font-bold">
                 {info.lever}
               </span>
             </div>
-            <p className="text-[11px] text-gold-light/60 leading-snug">{info.text}</p>
+            <p className="text-[11px] text-mist/60 leading-snug">{info.text}</p>
           </div>
         );
       })}

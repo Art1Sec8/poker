@@ -64,19 +64,19 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
   const fill = raiseOrBet && raiseOrBet.maxAmount > raiseOrBet.minAmount
     ? ((raiseAmount - raiseOrBet.minAmount) / (raiseOrBet.maxAmount - raiseOrBet.minAmount)) * 100
     : 100;
-  const btn = 'flex-1 min-w-0 h-14 rounded-2xl font-display font-bold text-[17px] leading-none transition-all active:translate-y-0.5 disabled:opacity-35 disabled:saturate-50';
+  const btn = 'flex-1 min-w-0 h-14 rounded-[14px] font-display font-semibold text-[16px] leading-none transition-all active:scale-[0.97] disabled:opacity-30 disabled:saturate-0';
   const hint = 'hidden md:block text-[9px] font-sans font-semibold opacity-60 mt-1';
 
   return (
     <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="pt-1">
       {/* Bet sizing: presets + slider */}
       {raiseOrBet && showSlider && (
-        <div className="glass rounded-2xl p-3 mb-2">
+        <div className="glass rounded-[14px] p-3 mb-2">
           <div className="flex items-center justify-between mb-2.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
               {canRaise ? 'Raise to' : 'Bet'}
             </span>
-            <span className="font-display text-2xl font-bold text-gold leading-none">${raiseAmount}</span>
+            <span className="font-display text-2xl font-semibold text-white leading-none">${raiseAmount}</span>
             <button
               onClick={() => setShowSlider(false)}
               aria-label="Cancel bet sizing"
@@ -93,7 +93,7 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
                   key={p.label}
                   onClick={() => setRaiseAmount(amt)}
                   className={`flex-1 h-9 rounded-xl text-xs font-bold transition-colors ${
-                    raiseAmount === amt ? 'bg-gold text-[#2a1700]' : 'bg-white/10 text-white/85'
+                    raiseAmount === amt ? 'bg-accent/15 text-accent ring-1 ring-accent/60' : 'bg-white/[0.06] text-white/75 ring-1 ring-white/10'
                   }`}
                 >
                   {p.label}
@@ -103,7 +103,7 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
             {canAllin && (
               <button
                 onClick={() => onAction('allin', canAllin.minAmount)}
-                className="flex-1 h-9 rounded-xl text-xs font-bold bg-crimson/90 text-white"
+                className="flex-1 h-9 rounded-xl text-xs font-semibold bg-white text-black"
               >
                 All-in
               </button>
@@ -128,7 +128,7 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
           <button
             onClick={() => onAction('fold')}
             disabled={disabled}
-            className={`${btn} bg-[#2a3350] text-[#ff9aab] shadow-[0_3px_0_#161d33]`}
+            className={`${btn} btn-ghost`}
           >
             Fold
             <span className={hint}>F</span>
@@ -139,7 +139,7 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
           <button
             onClick={() => onAction('check')}
             disabled={disabled}
-            className={`${btn} bg-steel text-white shadow-[0_3px_0_#1c4fa8]`}
+            className={`${btn} btn-glass`}
           >
             Check
             <span className={hint}>C</span>
@@ -149,7 +149,7 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
           <button
             onClick={() => onAction('call', canCall.minAmount)}
             disabled={disabled}
-            className={`${btn} bg-steel text-white shadow-[0_3px_0_#1c4fa8]`}
+            className={`${btn} btn-glass`}
           >
             Call ${canCall.minAmount}
             <span className={hint}>C</span>
@@ -179,7 +179,7 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
           <button
             onClick={() => onAction('allin', canAllin.minAmount)}
             disabled={disabled}
-            className={`${btn} bg-crimson text-white shadow-[0_3px_0_#8f1f33]`}
+            className={`${btn} btn-primary`}
           >
             All-in ${canAllin.minAmount}
           </button>

@@ -87,7 +87,7 @@ export function PlayingCard({
       role="img"
       aria-label={`${label} of ${SUIT_NAMES[suit]}`}
       className={`card-face relative shrink-0 select-none overflow-hidden ${onClick ? 'cursor-pointer' : ''} ${
-        selected ? 'ring-2 ring-gold' : ''
+        selected ? 'ring-2 ring-accent' : ''
       } ${winner ? 'card-win' : ''} ${className}`}
       style={{ ...box, color: SUIT_VARS[suit], filter: dimmed ? 'brightness(0.55) saturate(0.6)' : undefined }}
     >
@@ -109,7 +109,7 @@ interface CardGroupProps {
   size?: CardSize;
   className?: string;
   overlap?: boolean;
-  /** Cards in this list get the gold ring; when provided, the rest are dimmed. */
+  /** Cards in this list get the accent ring; when provided, the rest are dimmed. */
   highlight?: CardType[];
   /** Grey out the cards that are not highlighted (used at showdown). */
   dimOthers?: boolean;

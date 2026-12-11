@@ -56,23 +56,17 @@ function getLastAction(state: GameState, playerId: number): ActionRecord | undef
 }
 
 const ACTION_STYLES: Record<string, string> = {
-  fold: 'bg-[#3a1620] text-[#ff9aab]',
-  check: 'bg-[#12284d] text-[#9cc6ff]',
-  call: 'bg-[#12284d] text-[#9cc6ff]',
-  bet: 'bg-[#4a3200] text-gold',
-  raise: 'bg-[#4a3200] text-gold',
-  allin: 'bg-gold text-[#2a1700]',
+  fold: 'bg-[#0a0d11]/90 text-white/45 ring-1 ring-white/10',
+  check: 'bg-[#0a0d11]/90 text-white/85 ring-1 ring-white/20',
+  call: 'bg-[#0a0d11]/90 text-white/85 ring-1 ring-white/20',
+  bet: 'bg-[#0a0d11]/90 text-accent ring-1 ring-accent/50',
+  raise: 'bg-[#0a0d11]/90 text-accent ring-1 ring-accent/50',
+  allin: 'bg-accent text-[#02130f]',
 };
 const ACTION_NAMES: Record<string, string> = { allin: 'All-in' };
 
-const AVATAR_COLORS = [
-  ['#ffb347', '#f0651c'],
-  ['#5ec8ff', '#2a6df0'],
-  ['#c58bff', '#7a3df0'],
-  ['#5fe3a4', '#0f9d63'],
-  ['#ff8fa8', '#e3264b'],
-  ['#ffe27a', '#e0a100'],
-];
+/** Each seat gets its own ring colour on an otherwise graphite avatar. */
+const AVATAR_RINGS = ['#5fe9d0', '#8fb4ff', '#c7a6ff', '#e9c98a', '#ff9db0', '#9fe870'];
 
 /** One-line read on an Omaha starting hand: suitedness, pairs, connectedness. */
 function describePloStart(cards: Card[]): string {
@@ -156,22 +150,22 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
       <div className="absolute inset-x-0 top-[3%] bottom-[5%] table-rail rounded-[9999px]" />
       <div className="absolute inset-x-[11px] top-[calc(3%+11px)] bottom-[calc(5%+11px)] table-felt rounded-[9999px]" />
       <div className="absolute inset-x-[13%] top-[14%] bottom-[17%] table-line rounded-[9999px]" />
-      <div className="absolute left-1/2 top-[62%] -translate-x-1/2 font-display font-extrabold tracking-[0.35em] text-white/[0.07] text-2xl pointer-events-none select-none" aria-hidden>
+      <div className="absolute left-1/2 top-[62%] -translate-x-1/2 font-display font-light tracking-[0.6em] pl-[0.6em] text-accent/[0.14] text-lg pointer-events-none select-none" aria-hidden>
         {state.variant === 'plo' ? 'OMAHA' : 'HOLD’EM'}
       </div>
 
       {/* Pot */}
       <div className="absolute top-[31%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center gap-1">
-        <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70 bg-black/25 rounded-full px-2.5 py-0.5" data-testid="street">{state.street}</div>
-        <div className="flex items-end gap-1.5 rounded-full bg-black/35 pl-2 pr-3.5 py-1 shadow-lg">
+        <div className="text-[9px] font-medium uppercase tracking-[0.32em] pl-[0.32em] text-accent/90" data-testid="street">{state.street}</div>
+        <div className="flex items-end gap-2 rounded-full bg-[#0a0d11]/70 backdrop-blur ring-1 ring-white/10 pl-2.5 pr-4 py-1.5">
           {state.pot > 0 && <ChipStack amount={state.pot} bigBlind={state.bigBlind} size={16} />}
           <motion.span
             key={state.pot}
             initial={{ scale: 1.25 }}
             animate={{ scale: 1 }}
-            className="font-display font-bold text-xl text-white leading-none pb-0.5"
+            className="font-display font-semibold text-xl text-white leading-none pb-0.5"
           >
-            <span className="text-[10px] font-semibold text-white/55 mr-1.5 tracking-widest">POT</span>
+            <span className="font-sans text-[9px] font-medium text-white/45 mr-2 tracking-[0.25em]">POT</span>
             <span data-testid="pot">${state.pot}</span>
           </motion.span>
         </div>
@@ -183,7 +177,7 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
           const card = state.board[i];
           const used = card !== undefined && boardHighlight.includes(card);
           return (
-            <div key={i} className="relative rounded-[7px] border border-dashed border-white/15 bg-black/10" style={{ width: compact ? 44 : 48, height: compact ? 62 : 68 }}>
+            <div key={i} className="relative rounded-[7px] border border-white/[0.07] bg-black/20" style={{ width: compact ? 44 : 48, height: compact ? 62 : 68 }}>
               {card !== undefined && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <PlayingCard
@@ -247,7 +241,7 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   data-testid="hero-hand"
-                  className="mb-1.5 max-w-[300px] truncate rounded-full bg-[#0b1220]/90 border border-gold/40 px-3 py-1 text-[12px] font-semibold text-gold shadow-lg"
+                  className="mb-2 max-w-[300px] truncate rounded-full bg-[#0a0d11]/85 backdrop-blur border border-accent/35 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-accent"
                 >
                   {heroHint}
                 </motion.div>
@@ -272,8 +266,8 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
             <div
               className={`-mt-2 relative z-10 flex items-center gap-2 rounded-full pl-1 pr-4 py-1 border transition-colors ${
                 !state.isHandComplete && state.currentPlayerIndex === heroIdx
-                  ? 'bg-[#0b1220] border-gold shadow-[0_0_18px_rgba(255,194,61,0.55)]'
-                  : 'bg-[#0b1220]/95 border-white/15'
+                  ? 'bg-[#0a0d11] border-accent to-act'
+                  : 'bg-[#0a0d11]/85 border-white/12 backdrop-blur'
               }`}
             >
               <Avatar
@@ -283,8 +277,8 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
                 timer={isTimerRunning && state.currentPlayerIndex === heroIdx ? timerSeconds : null}
               />
               <div className="leading-tight">
-                <div className="text-[11px] font-semibold text-white/70 truncate max-w-[110px]">{hero.name}</div>
-                <div className="font-display text-[15px] font-bold text-white">${hero.chips}</div>
+                <div className="text-[10px] font-medium uppercase tracking-wider text-white/55 truncate max-w-[110px]">{hero.name}</div>
+                <div className="font-display text-[15px] font-semibold text-white">${hero.chips}</div>
               </div>
             </div>
           </div>
@@ -294,7 +288,7 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
       {/* Busted hero: no active seat this hand, show spectating state */}
       {heroBustedSpectating && (
         <div className="absolute bottom-[2%] left-1/2 -translate-x-1/2 z-20">
-          <div className="glass rounded-2xl px-5 py-2.5 text-center">
+          <div className="glass rounded-[14px] px-5 py-2.5 text-center">
             <p className="text-sm font-bold text-white">Busted</p>
             <p className="text-[10px] text-white/50 uppercase tracking-widest">Spectating</p>
           </div>
@@ -313,11 +307,11 @@ function BetChips({ amount, bigBlind, pos }: { amount: number; bigBlind: number;
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.4, left: '50%', top: '33%' }}
           transition={{ duration: 0.25 }}
-          className="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex items-end gap-1 rounded-full bg-black/40 pl-1.5 pr-2.5 py-0.5"
+          className="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex items-end gap-1.5 rounded-full bg-[#0a0d11]/70 ring-1 ring-white/10 pl-1.5 pr-2.5 py-0.5"
           style={{ left: `${pos[0]}%`, top: `${pos[1]}%` }}
         >
           <ChipStack amount={amount} bigBlind={bigBlind} size={14} />
-          <span className="font-display text-[13px] font-bold text-white pb-px">${amount}</span>
+          <span className="font-display text-[12px] font-semibold text-white pb-px">${amount}</span>
         </motion.div>
       )}
     </AnimatePresence>
@@ -331,7 +325,7 @@ function WinBadge({ amount }: { amount: number }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0 }}
       transition={{ type: 'spring', stiffness: 300, damping: 16 }}
-      className="mb-1.5 rounded-full bg-win px-3 py-0.5 font-display text-[13px] font-extrabold text-[#03301c] shadow-[0_0_18px_rgba(53,214,138,0.7)] whitespace-nowrap"
+      className="mb-1.5 rounded-full bg-win px-3 py-0.5 font-display text-[13px] font-semibold text-[#02130f] shadow-[0_0_22px_rgba(111,242,180,0.75)] whitespace-nowrap"
     >
       +${amount}
     </motion.div>
@@ -339,22 +333,22 @@ function WinBadge({ amount }: { amount: number }) {
 }
 
 function Avatar({ player, size, isDealer, timer }: { player: PlayerState; size: number; isDealer: boolean; timer: number | null }) {
-  const [from, to] = AVATAR_COLORS[player.id % AVATAR_COLORS.length];
+  const ring = AVATAR_RINGS[player.id % AVATAR_RINGS.length];
   const r = size / 2 - 2;
   const circ = 2 * Math.PI * r;
   return (
     <div
-      className="relative shrink-0 rounded-full flex items-center justify-center font-display font-extrabold text-white"
+      className="relative shrink-0 rounded-full flex items-center justify-center font-display font-semibold"
       style={{
-        width: size, height: size, fontSize: size * 0.44,
-        background: `linear-gradient(145deg, ${from}, ${to})`,
-        boxShadow: '0 0 0 2px #0b1220, 0 4px 10px rgba(0,0,0,0.5)',
-        textShadow: '0 1px 2px rgba(0,0,0,0.35)',
+        width: size, height: size, fontSize: size * 0.4,
+        background: 'radial-gradient(circle at 30% 25%, #3a444f, #151a20 70%)',
+        boxShadow: `0 0 0 1.5px ${ring}, 0 0 0 3.5px #0a0d11, 0 6px 14px rgba(0,0,0,0.7)`,
+        color: ring,
       }}
     >
       {player.name.charAt(0).toUpperCase()}
       {isDealer && (
-        <div className="absolute -left-2 -top-1 z-20 w-[18px] h-[18px] rounded-full bg-white text-[#0b1220] text-[10px] font-black flex items-center justify-center shadow-md ring-1 ring-black/30" title="Dealer">
+        <div className="absolute -left-2 -top-1 z-20 w-[18px] h-[18px] rounded-full bg-white text-[#0a0d11] text-[9px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(255,255,255,0.5)]" title="Dealer">
           D
         </div>
       )}
@@ -363,7 +357,7 @@ function Avatar({ player, size, isDealer, timer }: { player: PlayerState; size: 
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth="3.5" />
           <circle
             cx={size / 2} cy={size / 2} r={r} fill="none"
-            stroke={timer <= 8 ? 'var(--crimson)' : 'var(--gold)'}
+            stroke={timer <= 8 ? 'var(--crimson)' : 'var(--accent)'}
             strokeWidth="3.5" strokeLinecap="round"
             strokeDasharray={circ}
             strokeDashoffset={circ * (1 - Math.max(0, Math.min(1, timer / 30)))}
@@ -433,18 +427,18 @@ function OpponentSeat({
       </div>
 
       <div
-        className={`-mt-2 relative z-10 w-full rounded-xl px-1.5 py-1 text-center border transition-colors ${
+        className={`-mt-2 relative z-10 w-full rounded-[10px] px-1.5 py-1 text-center border transition-colors ${
           won
-            ? 'bg-[#06281a] border-win shadow-[0_0_16px_rgba(53,214,138,0.6)]'
+            ? 'bg-[#0a0d11] border-win shadow-[0_0_20px_rgba(111,242,180,0.55)]'
             : isActive
-              ? 'bg-[#0b1220] border-gold shadow-[0_0_16px_rgba(255,194,61,0.55)]'
-              : 'bg-[#0b1220]/95 border-white/15'
+              ? 'bg-[#0a0d11] border-accent to-act'
+              : 'bg-[#0a0d11]/85 border-white/12 backdrop-blur'
         }`}
       >
-        <div className="text-[11px] font-semibold text-white/75 truncate leading-tight">{player.name}</div>
-        <div className="font-display text-[13px] font-bold text-white leading-tight">${player.chips}</div>
+        <div className="text-[10px] font-medium uppercase tracking-wider text-white/55 truncate leading-tight">{player.name}</div>
+        <div className="font-display text-[13px] font-semibold text-white leading-tight">${player.chips}</div>
         {showFaces && best && (
-          <div className={`text-[10px] font-bold leading-tight truncate ${won ? 'text-win' : 'text-white/60'}`} title={best.result.description}>
+          <div className={`text-[10px] font-bold leading-tight truncate ${won ? 'text-win' : 'text-white/50'}`} title={best.result.description}>
             {handCategoryName(best.result.category)}
           </div>
         )}

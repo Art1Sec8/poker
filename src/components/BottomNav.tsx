@@ -20,7 +20,7 @@ export function BottomNav() {
   if (immersive) return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#0e1626]/95 backdrop-blur border-t border-white/10 safe-area-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#06080b]/80 backdrop-blur-xl border-t border-white/[0.07] safe-area-bottom">
       <div className="flex items-stretch justify-around h-16 max-w-lg mx-auto px-1">
         {ITEMS.map((item) => {
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -30,12 +30,12 @@ export function BottomNav() {
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={`relative flex flex-1 flex-col items-center justify-center gap-1 min-w-[44px] transition-colors ${
-                active ? 'text-gold' : 'text-white/55 hover:text-white'
+                active ? 'text-accent' : 'text-white/40 hover:text-white'
               }`}
             >
-              {active && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-gold" />}
+              {active && <span className="absolute top-0 h-px w-10 bg-accent shadow-[0_0_12px_2px_var(--accent)]" />}
               <Icon name={item.icon} size={22} />
-              <span className="text-[10px] font-semibold tracking-wide">{item.label}</span>
+              <span className="text-[9px] font-medium uppercase tracking-[0.08em]">{item.label}</span>
             </a>
           );
         })}

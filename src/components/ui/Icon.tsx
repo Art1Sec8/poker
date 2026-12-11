@@ -18,7 +18,7 @@ export function Icon({ name, size = 24, className = '' }: { name: IconName; size
   return (
     <svg
       width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}
+      strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}
     >
       {PATHS[name]}
     </svg>

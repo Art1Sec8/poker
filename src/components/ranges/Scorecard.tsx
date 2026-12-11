@@ -43,7 +43,7 @@ function AccuracyRing({ accuracy }: { accuracy: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold text-gold">
+        <span className="text-2xl font-bold text-accent">
           {pct}%
         </span>
       </div>
@@ -61,19 +61,19 @@ export function Scorecard({
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
       {/* Top: ring + opening % tiles */}
-      <div className="glass rounded-2xl p-5 flex items-center gap-5">
+      <div className="glass rounded-[14px] p-5 flex items-center gap-5">
         <AccuracyRing accuracy={data.accuracy} />
         <div className="flex-1 space-y-2">
-          <p className="text-sm font-bold text-gold-light">
+          <p className="text-sm font-bold text-mist">
             {data.correct}/{data.total} cells correct
           </p>
           <div className="flex gap-2">
             <div className="flex-1 glass rounded-lg p-2 text-center">
-              <p className="text-[9px] uppercase tracking-widest text-gold-light/40">Your open</p>
-              <p className="text-lg font-bold text-gold">{data.userPct.toFixed(0)}%</p>
+              <p className="text-[9px] uppercase tracking-widest text-mist/40">Your open</p>
+              <p className="text-lg font-bold text-accent">{data.userPct.toFixed(0)}%</p>
             </div>
             <div className="flex-1 glass rounded-lg p-2 text-center">
-              <p className="text-[9px] uppercase tracking-widest text-gold-light/40">Target</p>
+              <p className="text-[9px] uppercase tracking-widest text-mist/40">Target</p>
               <p className="text-lg font-bold text-emerald-300">{data.targetPct.toFixed(0)}%</p>
             </div>
           </div>
@@ -81,11 +81,11 @@ export function Scorecard({
       </div>
 
       {/* Leak summary */}
-      <div className="glass rounded-2xl p-4 border border-gold/15">
-        <p className="text-[10px] uppercase tracking-widest text-gold/60 font-bold mb-1">Your leak</p>
-        <p className="text-sm text-gold-light/70 leading-relaxed">{data.leakSummary}</p>
+      <div className="glass rounded-[14px] p-4 border border-accent/15">
+        <p className="text-[10px] uppercase tracking-widest text-accent/60 font-bold mb-1">Your leak</p>
+        <p className="text-sm text-mist/70 leading-relaxed">{data.leakSummary}</p>
         {data.coinFlipCount > 0 && (
-          <p className="text-[11px] text-gold/50 mt-2">
+          <p className="text-[11px] text-accent/50 mt-2">
             {data.coinFlipCount} mixed (coin-flip) {data.coinFlipCount === 1 ? 'hand was' : 'hands were'} scored correct either way.
           </p>
         )}
@@ -93,7 +93,7 @@ export function Scorecard({
 
       {/* False positives — opening dominated junk */}
       {data.falsePositives.length > 0 && (
-        <div className="glass rounded-2xl p-4">
+        <div className="glass rounded-[14px] p-4">
           <p className="text-[10px] uppercase tracking-widest text-crimson font-bold mb-2">
             Opened too much ({data.falsePositives.length})
           </p>
@@ -101,7 +101,7 @@ export function Scorecard({
             {data.falsePositives.map((w) => (
               <div key={w.label}>
                 <span className="text-sm font-bold text-crimson">{w.label}</span>
-                <span className="text-[11px] text-gold-light/55 ml-2">{w.text}</span>
+                <span className="text-[11px] text-mist/55 ml-2">{w.text}</span>
               </div>
             ))}
           </div>
@@ -110,7 +110,7 @@ export function Scorecard({
 
       {/* False negatives — folding playable hands */}
       {data.falseNegatives.length > 0 && (
-        <div className="glass rounded-2xl p-4">
+        <div className="glass rounded-[14px] p-4">
           <p className="text-[10px] uppercase tracking-widest text-steel font-bold mb-2">
             Folded too much ({data.falseNegatives.length})
           </p>
@@ -118,7 +118,7 @@ export function Scorecard({
             {data.falseNegatives.map((w) => (
               <div key={w.label}>
                 <span className="text-sm font-bold text-steel">{w.label}</span>
-                <span className="text-[11px] text-gold-light/55 ml-2">{w.text}</span>
+                <span className="text-[11px] text-mist/55 ml-2">{w.text}</span>
               </div>
             ))}
           </div>
@@ -129,13 +129,13 @@ export function Scorecard({
       <div className="flex gap-2">
         <button
           onClick={onRetry}
-          className="flex-1 py-2.5 rounded-lg bg-gold/20 text-gold text-sm font-semibold hover:bg-gold/30 transition-colors"
+          className="flex-1 py-2.5 rounded-lg bg-accent/20 text-accent text-sm font-semibold hover:bg-accent/30 transition-colors"
         >
           Retry
         </button>
         <a
           href="/quiz"
-          className="flex-1 py-2.5 rounded-lg bg-white/5 text-gold-light/70 text-sm font-semibold hover:bg-white/10 transition-colors text-center"
+          className="flex-1 py-2.5 rounded-lg bg-white/5 text-mist/70 text-sm font-semibold hover:bg-white/10 transition-colors text-center"
         >
           Facing a raise →
         </a>

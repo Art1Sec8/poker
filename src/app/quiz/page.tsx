@@ -89,7 +89,7 @@ export default function QuizPage() {
       <div className="max-w-lg mx-auto px-4">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold text-gold-light">
+          <h1 className="text-2xl font-bold text-mist">
             Hand Quiz
           </h1>
           <GameVariantToggle />
@@ -111,8 +111,8 @@ export default function QuizPage() {
               onClick={() => setDifficulty(d)}
               className={`px-3 py-1.5 rounded-md text-[10px] font-semibold tracking-wide uppercase transition-all ${
                 difficulty === d
-                  ? 'bg-gold text-[#2a1700] border border-gold'
-                  : 'text-gold-light/40 hover:text-gold-light/60 border border-transparent'
+                  ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
+                  : 'text-mist/40 hover:text-mist/60 border border-transparent'
               }`}
             >
               {d}
@@ -121,18 +121,18 @@ export default function QuizPage() {
         </div>
 
         {/* Scenario card */}
-        <div className="glass rounded-2xl p-5 mb-4">
+        <div className="glass rounded-[14px] p-5 mb-4">
           {/* Context info */}
-          <div className="flex items-center justify-between mb-4 text-[10px] text-gold/60">
+          <div className="flex items-center justify-between mb-4 text-[10px] text-accent/60">
             <span className="uppercase tracking-widest font-semibold">{currentScenario.street}</span>
-            <span>Position: <span className="text-gold font-bold">{currentScenario.position}</span></span>
-            <span>Pot: <span className="text-gold font-bold">${currentScenario.pot}</span></span>
+            <span>Position: <span className="text-accent font-bold">{currentScenario.position}</span></span>
+            <span>Pot: <span className="text-accent font-bold">${currentScenario.pot}</span></span>
           </div>
 
           {/* Board (community cards) — on top, like a real table */}
           {boardCards.length > 0 && (
             <div className="mb-4">
-              <p className="text-center text-[9px] text-gold/40 uppercase tracking-widest font-semibold mb-1.5">
+              <p className="text-center text-[9px] text-accent/40 uppercase tracking-widest font-semibold mb-1.5">
                 Board
               </p>
               <div className="flex justify-center">
@@ -143,7 +143,7 @@ export default function QuizPage() {
 
           {/* Your hole cards — at the bottom, in front of you */}
           <div className="mb-4">
-            <p className="text-center text-[9px] text-gold/40 uppercase tracking-widest font-semibold mb-1.5">
+            <p className="text-center text-[9px] text-accent/40 uppercase tracking-widest font-semibold mb-1.5">
               Your hand
             </p>
             <div className="flex justify-center">
@@ -153,7 +153,7 @@ export default function QuizPage() {
 
           {/* Action prompt */}
           {currentScenario.toCall > 0 && (
-            <p className="text-center text-sm text-gold-light/60 mb-4">
+            <p className="text-center text-sm text-mist/60 mb-4">
               Facing a ${currentScenario.toCall} bet
             </p>
           )}
@@ -188,19 +188,19 @@ export default function QuizPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className={`glass rounded-2xl p-4 mb-4 border ${
+              className={`glass rounded-[14px] p-4 mb-4 border ${
                 isCorrect ? 'border-emerald-500/30' : 'border-red-500/30'
               }`}
             >
               <p className={`text-lg font-bold mb-2 ${isCorrect ? 'text-emerald-400' : 'text-red-400'}`}>
                 {isCorrect ? 'Correct!' : 'Incorrect'}
               </p>
-              <p className="text-sm text-gold-light/60 leading-relaxed">
+              <p className="text-sm text-mist/60 leading-relaxed">
                 {currentScenario.explanation}
               </p>
               <button
                 onClick={nextScenario}
-                className="mt-3 w-full py-2 rounded-lg bg-gold/20 text-gold text-sm font-semibold hover:bg-gold/30 transition-colors"
+                className="mt-3 w-full py-2 rounded-lg bg-accent/20 text-accent text-sm font-semibold hover:bg-accent/30 transition-colors"
               >
                 Next Hand
               </button>

@@ -20,7 +20,7 @@ function ToggleButton({ active, onClick, label }: { active: boolean; onClick: ()
       onClick={onClick}
       aria-pressed={active}
       className={`px-4 h-8 rounded-full text-xs font-bold transition-all ${
-        active ? 'bg-gold text-[#2a1700] shadow' : 'text-white/60'
+        active ? 'bg-white text-black' : 'text-white/50'
       }`}
     >
       {label}

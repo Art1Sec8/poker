@@ -43,14 +43,14 @@ export default function RangesPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-1">
           <h1
-            className="text-2xl font-bold text-gold-light"
+            className="text-2xl font-bold text-mist"
            
           >
             Range Academy
           </h1>
           <GameVariantToggle />
         </div>
-        <p className="text-[10px] text-gold/50 uppercase tracking-widest font-semibold mb-4">
+        <p className="text-[10px] text-accent/50 uppercase tracking-widest font-semibold mb-4">
           6-max · 100bb cash
         </p>
 
@@ -77,8 +77,8 @@ export default function RangesPage() {
                       }}
                       className={`px-3 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all whitespace-nowrap ${
                         position === pos
-                          ? 'bg-gold text-[#2a1700] border border-gold'
-                          : 'text-gold-light/40 hover:text-gold-light/60 border border-transparent'
+                          ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
+                          : 'text-mist/40 hover:text-mist/60 border border-transparent'
                       }`}
                     >
                       {pos}
@@ -89,15 +89,15 @@ export default function RangesPage() {
             )}
 
             {/* Why ranges matter — collapsible intro */}
-            <div className="glass rounded-2xl mb-4 overflow-hidden">
+            <div className="glass rounded-[14px] mb-4 overflow-hidden">
               <button
                 onClick={() => setShowWhy((v) => !v)}
                 className="w-full flex items-center justify-between px-4 py-3 text-left"
               >
-                <span className="text-xs font-bold text-gold uppercase tracking-widest">
+                <span className="text-xs font-bold text-accent uppercase tracking-widest">
                   Why ranges matter
                 </span>
-                <span className="text-gold/60 text-sm">{showWhy ? '−' : '+'}</span>
+                <span className="text-accent/60 text-sm">{showWhy ? '−' : '+'}</span>
               </button>
               <AnimatePresence>
                 {showWhy && (
@@ -108,8 +108,8 @@ export default function RangesPage() {
                     className="px-4 pb-4 space-y-2"
                   >
                     {whyRangesMatter.map((b, i) => (
-                      <li key={i} className="text-[12px] text-gold-light/65 leading-relaxed flex gap-2">
-                        <span className="text-gold/50">•</span>
+                      <li key={i} className="text-[12px] text-mist/65 leading-relaxed flex gap-2">
+                        <span className="text-accent/50">•</span>
                         <span>{b}</span>
                       </li>
                     ))}
@@ -145,7 +145,7 @@ export default function RangesPage() {
                   }}
                 />
                 <Legend />
-                <p className="text-center text-[11px] text-gold-light/40 mt-3">
+                <p className="text-center text-[11px] text-mist/40 mt-3">
                   Tap any hand for the verdict and the &quot;why&quot;.
                 </p>
                 <HandDetailSheet
@@ -191,13 +191,13 @@ export default function RangesPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className="glass rounded-2xl p-4"
+                className="glass rounded-[14px] p-4"
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <h3 className="text-sm font-bold text-gold-light">{cat.name}</h3>
-                    <p className="text-[10px] text-gold-light/40 mt-0.5">{cat.description}</p>
-                    <p className="text-[10px] text-gold/50 mt-1">e.g. {cat.examples.join(', ')}</p>
+                    <h3 className="text-sm font-bold text-mist">{cat.name}</h3>
+                    <p className="text-[10px] text-mist/40 mt-0.5">{cat.description}</p>
+                    <p className="text-[10px] text-accent/50 mt-1">e.g. {cat.examples.join(', ')}</p>
                   </div>
                   <span
                     className={`text-sm font-bold ${
@@ -222,7 +222,7 @@ export default function RangesPage() {
 
 function Legend() {
   return (
-    <div className="flex gap-4 mt-3 justify-center text-[10px] text-gold-light/40">
+    <div className="flex gap-4 mt-3 justify-center text-[10px] text-mist/40">
       <span className="flex items-center gap-1">
         <span className="w-3 h-3 rounded bg-emerald-500/50" /> Open
       </span>

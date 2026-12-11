@@ -12,7 +12,7 @@ A Pot-Limit Omaha and Texas Hold'em trainer with a phone-first graphical table. 
 - **Equity** (`/equity`): Monte Carlo equity calculator for Hold'em and PLO.
 - **History** (`/history`): replay past hands.
 - **Multiplayer** (`/multiplayer`): room-based play over websockets with reconnect recovery. The room screen has an invite button that shares `/multiplayer?room=CODE`, which prefills the code for whoever opens it.
-- **Table aids:** a four-colour deck, a live read of your hand (suitedness and shape preflop, made hand after the flop), and a gold ring on the exact two hole cards and three board cards that make it.
+- **Table aids:** a four-colour deck, a live read of your hand (suitedness and shape preflop, made hand after the flop), and a glowing ring on the exact two hole cards and three board cards that make it.
 
 ## Running locally
 

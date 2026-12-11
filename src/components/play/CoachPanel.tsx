@@ -19,7 +19,7 @@ export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview 
       <button
         onClick={onToggle}
         className={`fixed top-2.5 left-3 z-40 h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 text-[11px] font-bold transition-all ${
-          enabled ? 'bg-gold text-[#2a1700]' : 'bg-white/10 text-white/70'
+          enabled ? 'bg-accent text-[#02130f]' : 'bg-white/10 text-white/70'
         }`}
         title={enabled ? 'Disable Coach' : 'Enable Coach'}
       >
@@ -33,7 +33,7 @@ export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview 
             initial={{ opacity: 0, x: -200 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -200 }}
-            className="fixed top-14 left-4 z-40 w-64 glass rounded-2xl p-3"
+            className="fixed top-14 left-4 z-40 w-64 glass rounded-[14px] p-3"
           >
             <div className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 flex items-center gap-1.5">
               AI Coach
@@ -41,9 +41,9 @@ export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview 
 
             {isLoading ? (
               <div className="space-y-2">
-                <div className="h-3 bg-gold/10 rounded animate-pulse w-3/4" />
-                <div className="h-3 bg-gold/10 rounded animate-pulse w-full" />
-                <div className="h-3 bg-gold/10 rounded animate-pulse w-2/3" />
+                <div className="h-3 bg-accent/10 rounded animate-pulse w-3/4" />
+                <div className="h-3 bg-accent/10 rounded animate-pulse w-full" />
+                <div className="h-3 bg-accent/10 rounded animate-pulse w-2/3" />
               </div>
             ) : analysis ? (
               <div>
@@ -53,13 +53,13 @@ export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview 
                     {analysis.recommendedAction}
                     {analysis.recommendedAmount ? ` $${analysis.recommendedAmount}` : ''}
                   </span>
-                  <span className="text-[10px] text-gold/50">
+                  <span className="text-[10px] text-accent/50">
                     Equity: {analysis.equity}%
                   </span>
                 </div>
 
                 {/* Reasoning */}
-                <p className="text-[11px] text-gold-light/60 leading-relaxed">
+                <p className="text-[11px] text-mist/60 leading-relaxed">
                   {analysis.reasoning}
                 </p>
               </div>
@@ -93,7 +93,7 @@ export function CoachHandReview({ enabled, handReview, showReview }: CoachHandRe
           exit={{ opacity: 0 }}
           className="mx-4 mb-2"
         >
-          <div className="glass rounded-2xl p-3">
+          <div className="glass rounded-[14px] p-3">
             <div className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2">
               Hand Review
             </div>
@@ -102,15 +102,15 @@ export function CoachHandReview({ enabled, handReview, showReview }: CoachHandRe
                 <div key={i} className="flex items-start gap-2 text-[11px]">
                   <QualityBadge quality={review.decisionQuality} />
                   <div>
-                    <span className="text-gold-light/80 font-semibold">
+                    <span className="text-mist/80 font-semibold">
                       You: {review.playerAction}
                     </span>
                     {review.recommendedAction !== review.playerAction.split(' ')[0] && (
-                      <span className="text-gold/50 ml-1">
+                      <span className="text-accent/50 ml-1">
                         (suggested: {review.recommendedAction})
                       </span>
                     )}
-                    <p className="text-gold-light/40 mt-0.5">{review.reasoning}</p>
+                    <p className="text-mist/40 mt-0.5">{review.reasoning}</p>
                   </div>
                 </div>
               ))}
@@ -148,8 +148,8 @@ function actionColor(action: string): string {
     case 'check': return 'bg-steel/30 text-blue-300';
     case 'call': return 'bg-steel/30 text-blue-300';
     case 'bet':
-    case 'raise': return 'bg-gold/20 text-gold';
-    case 'allin': return 'bg-gold/30 text-gold';
-    default: return 'bg-gold/10 text-gold/60';
+    case 'raise': return 'bg-accent/20 text-accent';
+    case 'allin': return 'bg-accent/30 text-accent';
+    default: return 'bg-accent/10 text-accent/60';
   }
 }

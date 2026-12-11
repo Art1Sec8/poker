@@ -1,11 +1,11 @@
 'use client';
 
 const CHIP_COLORS: [string, string][] = [
-  ['#e8ecf3', '#8e9ab0'], // white
-  ['#ef4662', '#8f1f33'], // red
-  ['#3d8bff', '#1c4fa8'], // blue
-  ['#16b673', '#0a6a3d'], // green
-  ['#2a3145', '#05070c'], // black
+  ['#dfe6ec', '#7d8a97'], // platinum
+  ['#5fe9d0', '#17806f'], // accent
+  ['#2b333d', '#0a0d11'], // graphite
+  ['#e9c98a', '#8a6a2c'], // champagne
+  ['#f0566a', '#8a2432'], // ruby
 ];
 
 /** A little stack of chips whose height and colours grow with the bet size. */

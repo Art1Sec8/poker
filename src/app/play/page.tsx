@@ -123,7 +123,7 @@ export default function PlayPage() {
 
           <div className="space-y-4">
             {/* AI Opponents */}
-            <div className="glass rounded-2xl p-4">
+            <div className="glass rounded-[14px] p-4">
               <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
                 AI Opponents
               </label>
@@ -134,7 +134,7 @@ export default function PlayPage() {
                     onClick={() => setNumAI(n)}
                     className={`flex-1 h-11 rounded-xl font-bold text-sm transition-all ${
                       numAI === n
-                        ? 'bg-gold text-[#2a1700] border border-gold'
+                        ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                         : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                     }`}
                   >
@@ -153,7 +153,7 @@ export default function PlayPage() {
                     onClick={() => setAIDifficulty(d)}
                     className={`flex-1 h-11 rounded-xl text-[13px] font-bold capitalize transition-all ${
                       aiDifficulty === d
-                        ? 'bg-gold text-[#2a1700] border border-gold'
+                        ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                         : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                     }`}
                   >
@@ -164,7 +164,7 @@ export default function PlayPage() {
             </div>
 
             {/* Blinds & Buy-in */}
-            <div className="glass rounded-2xl p-4">
+            <div className="glass rounded-[14px] p-4">
               <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
                 Blinds
               </label>
@@ -175,7 +175,7 @@ export default function PlayPage() {
                     onClick={() => setBlinds({ small: bl.s, big: bl.b })}
                     className={`flex-1 h-11 rounded-xl text-[13px] font-bold transition-all ${
                       blinds.small === bl.s
-                        ? 'bg-gold text-[#2a1700] border border-gold'
+                        ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                         : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                     }`}
                   >
@@ -194,7 +194,7 @@ export default function PlayPage() {
                     onClick={() => setBuyIn(amt)}
                     className={`flex-1 h-11 rounded-xl text-[13px] font-bold transition-all ${
                       buyIn === amt
-                        ? 'bg-gold text-[#2a1700] border border-gold'
+                        ? 'bg-accent/12 text-accent border border-accent/60 shadow-[0_0_16px_-6px_var(--accent)]'
                         : 'text-white/75 bg-white/5 border border-white/10 hover:bg-white/10'
                     }`}
                   >
@@ -209,7 +209,7 @@ export default function PlayPage() {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleStartGame}
-              className="w-full h-14 rounded-2xl font-display font-bold text-lg btn-primary"
+              className="w-full h-14 rounded-[14px] font-display font-bold text-lg btn-primary"
              
             >
               Start Game
@@ -224,7 +224,7 @@ export default function PlayPage() {
   if (!game.state) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <div className="text-gold/50 animate-pulse">Loading...</div>
+        <div className="text-accent/50 animate-pulse">Loading...</div>
       </main>
     );
   }
@@ -282,18 +282,18 @@ export default function PlayPage() {
             exit={{ opacity: 0 }}
             className="px-4 mb-2"
           >
-            <div className="glass rounded-2xl p-4 text-center">
-              <p className="text-gold font-bold text-lg mb-2">
+            <div className="glass rounded-[14px] p-4 text-center">
+              <p className="text-accent font-bold text-lg mb-2">
                 {(game.state!.players.find(p => p.isHuman)?.chips ?? 0) > 0 ? 'You Win!' : 'Game Over'}
               </p>
-              <p className="text-sm text-gold-light/50 mb-3">
+              <p className="text-sm text-mist/50 mb-3">
                 {(game.state!.players.find(p => p.isHuman)?.chips ?? 0) > 0
                   ? 'You busted every opponent.'
                   : 'You are out of chips.'}
               </p>
               <button
                 onClick={() => setIsSetup(true)}
-                className="w-full py-3 rounded-xl font-bold text-sm btn-primary hover:shadow-lg hover:shadow-gold/20 transition-all"
+                className="w-full py-3 rounded-xl font-bold text-sm btn-primary hover:shadow-lg hover:shadow-accent/20 transition-all"
               >
                 New Game
               </button>
@@ -311,7 +311,7 @@ export default function PlayPage() {
             exit={{ opacity: 0 }}
             className="px-4 mb-2"
           >
-            <div className="glass rounded-2xl p-3.5 text-center">
+            <div className="glass rounded-[14px] p-3.5 text-center">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50 mb-1">
                 Hand Complete
               </p>
@@ -335,7 +335,7 @@ export default function PlayPage() {
                   })()}
                 </p>
               )}
-              <p className={`font-display text-sm font-bold mb-2.5 ${(game.handResult ?? 0) > 0 ? 'text-win' : (game.handResult ?? 0) < 0 ? 'text-[#ff9aab]' : 'text-white/60'}`}>
+              <p className={`font-display text-sm font-semibold mb-2.5 ${(game.handResult ?? 0) > 0 ? 'text-win' : (game.handResult ?? 0) < 0 ? 'text-[#ff9aab]' : 'text-white/60'}`}>
                 {(() => {
                   const diff = game.handResult ?? 0;
                   if (diff > 0) return `You won $${diff}`;
@@ -345,7 +345,7 @@ export default function PlayPage() {
               </p>
               <button
                 onClick={() => game.startNewHand()}
-                className="w-full h-12 rounded-2xl font-display font-bold text-[17px] btn-primary active:translate-y-0.5 transition-all"
+                className="w-full h-12 rounded-[14px] font-display font-bold text-[17px] btn-primary active:translate-y-0.5 transition-all"
               >
                 Deal Next Hand
               </button>
