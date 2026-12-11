@@ -61,85 +61,101 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
     { label: 'Pot', amount: Math.max(raiseOrBet.minAmount, Math.min(pot, raiseOrBet.maxAmount)) },
   ] : [];
 
+  const fill = raiseOrBet && raiseOrBet.maxAmount > raiseOrBet.minAmount
+    ? ((raiseAmount - raiseOrBet.minAmount) / (raiseOrBet.maxAmount - raiseOrBet.minAmount)) * 100
+    : 100;
+  const btn = 'flex-1 min-w-0 h-14 rounded-[14px] font-display font-semibold text-[16px] leading-none transition-all active:scale-[0.97] disabled:opacity-30 disabled:saturate-0';
+  const hint = 'hidden md:block text-[9px] font-sans font-semibold opacity-60 mt-1';
+
   return (
-    <motion.div
-      initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      className="glass rounded-t-2xl p-4 border-t border-gold/10"
-    >
-      {/* Raise slider + presets */}
+    <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="pt-1">
+      {/* Bet sizing: presets + slider */}
       {raiseOrBet && showSlider && (
-        <div className="mb-3">
-          <div className="flex gap-1.5 mb-2">
-            {presets.map(p => (
-              <button
-                key={p.label}
-                onClick={() => setRaiseAmount(Math.min(p.amount, raiseOrBet.maxAmount))}
-                className="flex-1 py-1 rounded-md text-[10px] font-bold text-gold/70 bg-gold/10 hover:bg-gold/20 transition-colors"
-              >
-                {p.label}
-              </button>
-            ))}
+        <div className="glass rounded-[14px] p-3 mb-2">
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+              {canRaise ? 'Raise to' : 'Bet'}
+            </span>
+            <span className="font-display text-2xl font-semibold text-white leading-none">${raiseAmount}</span>
+            <button
+              onClick={() => setShowSlider(false)}
+              aria-label="Cancel bet sizing"
+              className="w-7 h-7 rounded-full bg-white/10 text-white/70 text-base leading-none"
+            >
+              &times;
+            </button>
+          </div>
+          <div className="flex gap-1.5 mb-3">
+            {presets.map(p => {
+              const amt = Math.min(p.amount, raiseOrBet.maxAmount);
+              return (
+                <button
+                  key={p.label}
+                  onClick={() => setRaiseAmount(amt)}
+                  className={`flex-1 h-9 rounded-xl text-xs font-bold transition-colors ${
+                    raiseAmount === amt ? 'bg-accent/15 text-accent ring-1 ring-accent/60' : 'bg-white/[0.06] text-white/75 ring-1 ring-white/10'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
             {canAllin && (
               <button
                 onClick={() => onAction('allin', canAllin.minAmount)}
-                className="flex-1 py-1 rounded-md text-[10px] font-bold text-gold bg-gold/20 hover:bg-gold/30 transition-colors ring-1 ring-gold/30"
+                className="flex-1 h-9 rounded-xl text-xs font-semibold bg-white text-black"
               >
                 All-in
               </button>
             )}
           </div>
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min={raiseOrBet.minAmount}
-              max={raiseOrBet.maxAmount}
-              value={raiseAmount}
-              onChange={e => setRaiseAmount(Number(e.target.value))}
-              className="flex-1 accent-gold h-1"
-            />
-            <span className="text-sm font-bold text-gold min-w-[50px] text-right">${raiseAmount}</span>
-          </div>
+          <input
+            type="range"
+            min={raiseOrBet.minAmount}
+            max={raiseOrBet.maxAmount}
+            value={raiseAmount}
+            onChange={e => setRaiseAmount(Number(e.target.value))}
+            aria-label="Bet amount"
+            className="bet-slider w-full block my-2"
+            style={{ ['--fill' as string]: `${fill}%` }}
+          />
         </div>
       )}
 
       {/* Action buttons */}
       <div className="flex gap-2">
-        {/* Fold */}
         {canFold && (
           <button
             onClick={() => onAction('fold')}
             disabled={disabled}
-            className="flex-1 py-3.5 rounded-xl font-bold text-base bg-red-900/60 text-red-200 hover:bg-red-800/80 transition-all disabled:opacity-30"
+            className={`${btn} btn-ghost`}
           >
             Fold
-            <span className="block text-[8px] opacity-50 mt-0.5">F</span>
+            <span className={hint}>F</span>
           </button>
         )}
 
-        {/* Check / Call */}
         {canCheck && (
           <button
             onClick={() => onAction('check')}
             disabled={disabled}
-            className="flex-1 py-3.5 rounded-xl font-bold text-base bg-steel/60 text-blue-200 hover:bg-steel/80 transition-all disabled:opacity-30"
+            className={`${btn} btn-glass`}
           >
             Check
-            <span className="block text-[8px] opacity-50 mt-0.5">C</span>
+            <span className={hint}>C</span>
           </button>
         )}
         {canCall && (
           <button
             onClick={() => onAction('call', canCall.minAmount)}
             disabled={disabled}
-            className="flex-1 py-3.5 rounded-xl font-bold text-base bg-steel/60 text-blue-200 hover:bg-steel/80 transition-all disabled:opacity-30"
+            className={`${btn} btn-glass`}
           >
             Call ${canCall.minAmount}
-            <span className="block text-[8px] opacity-50 mt-0.5">C</span>
+            <span className={hint}>C</span>
           </button>
         )}
 
-        {/* Bet / Raise */}
         {raiseOrBet && (
           <button
             onClick={() => {
@@ -151,10 +167,10 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
               }
             }}
             disabled={disabled}
-            className="flex-1 py-3.5 rounded-xl font-bold text-base bg-gradient-to-r from-gold-dark to-gold text-background hover:shadow-lg hover:shadow-gold/20 transition-all disabled:opacity-30"
+            className={`${btn} btn-primary`}
           >
             {showSlider ? `${canRaise ? 'Raise' : 'Bet'} $${raiseAmount}` : (canRaise ? 'Raise' : 'Bet')}
-            <span className="block text-[8px] opacity-50 mt-0.5">R</span>
+            <span className={hint}>R</span>
           </button>
         )}
 
@@ -163,7 +179,7 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
           <button
             onClick={() => onAction('allin', canAllin.minAmount)}
             disabled={disabled}
-            className="flex-1 py-3.5 rounded-xl font-bold text-base bg-gradient-to-r from-gold-dark to-gold text-background animate-pulse"
+            className={`${btn} btn-primary`}
           >
             All-in ${canAllin.minAmount}
           </button>

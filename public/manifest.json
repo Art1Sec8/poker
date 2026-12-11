@@ -4,8 +4,8 @@
   "description": "Master Texas Hold'em and PLO with AI-powered coaching",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d0d0d",
-  "theme_color": "#0d0d0d",
+  "background_color": "#06080b",
+  "theme_color": "#06080b",
   "orientation": "portrait-primary",
   "icons": [
     {

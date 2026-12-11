@@ -11,14 +11,14 @@ interface GameContextType {
 }
 
 const GameContext = createContext<GameContextType>({
-  variant: 'holdem',
+  variant: 'plo',
   setVariant: () => {},
   stakes: 'low',
   setStakes: () => {},
 });
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [variant, setVariant] = useState<GameVariant>('holdem');
+  const [variant, setVariant] = useState<GameVariant>('plo');
   const [stakes, setStakes] = useState<StakesLevel>('low');
 
   return (

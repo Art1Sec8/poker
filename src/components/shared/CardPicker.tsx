@@ -48,7 +48,7 @@ export function CardPicker({ selectedCards, onSelect, onRemove, disabledCards = 
         {selectedCards.length < maxCards && (
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="px-3 py-1 rounded border border-dashed border-gold/30 text-gold/50 text-sm hover:border-gold/60 hover:text-gold/80 transition-colors"
+            className="px-3 py-1 rounded border border-dashed border-accent/30 text-accent/50 text-sm hover:border-accent/60 hover:text-accent/80 transition-colors"
           >
             +
           </button>
@@ -85,7 +85,7 @@ export function CardPicker({ selectedCards, onSelect, onRemove, disabledCards = 
                         disabled && !selected
                           ? 'opacity-20 cursor-not-allowed'
                           : selected
-                          ? 'bg-gold/30 ring-1 ring-gold'
+                          ? 'bg-accent/30 ring-1 ring-accent'
                           : `hover:bg-white/10 ${SUIT_COLORS[si]}`
                       }`}
                     >

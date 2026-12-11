@@ -19,7 +19,7 @@ const SEATS: { seat: Position; label: string }[] = [
 
 const VERDICT_STYLE: Record<Verdict, { label: string; cls: string }> = {
   open: { label: 'OPEN', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' },
-  mixed: { label: 'MIXED', cls: 'bg-gold/20 text-gold border-gold/40' },
+  mixed: { label: 'MIXED', cls: 'bg-accent/20 text-accent border-accent/40' },
   fold: { label: 'FOLD', cls: 'bg-steel/20 text-steel border-steel/40' },
 };
 
@@ -54,12 +54,12 @@ export function HandDetailSheet({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed bottom-0 left-0 right-0 z-[70] max-w-lg mx-auto glass rounded-t-2xl border-t border-gold/20 p-5 pb-24"
+            className="fixed bottom-0 left-0 right-0 z-[70] max-w-lg mx-auto glass rounded-t-2xl border-t border-accent/20 p-5 pb-24"
           >
             <SheetBody cell={cell} position={position} />
             <button
               onClick={onClose}
-              className="mt-4 w-full py-2 rounded-lg bg-gold/15 text-gold text-sm font-semibold hover:bg-gold/25 transition-colors"
+              className="mt-4 w-full py-2 rounded-lg bg-accent/15 text-accent text-sm font-semibold hover:bg-accent/25 transition-colors"
             >
               Close
             </button>
@@ -86,12 +86,12 @@ function SheetBody({
   return (
     <div>
       {/* Drag handle */}
-      <div className="w-10 h-1 rounded-full bg-gold/30 mx-auto mb-4" />
+      <div className="w-10 h-1 rounded-full bg-accent/30 mx-auto mb-4" />
 
       <div className="flex items-center justify-between mb-3">
         <h3
-          className="text-3xl font-bold text-gold"
-          style={{ fontFamily: "'Playfair Display', serif" }}
+          className="text-3xl font-bold text-accent"
+         
         >
           {label}
         </h3>
@@ -104,7 +104,7 @@ function SheetBody({
 
       {/* Frequency bar */}
       <div className="mb-4">
-        <div className="flex justify-between text-[10px] text-gold-light/40 uppercase tracking-widest mb-1">
+        <div className="flex justify-between text-[10px] text-mist/40 uppercase tracking-widest mb-1">
           <span>Open frequency from {position}</span>
           <span>{(freq * 100).toFixed(0)}%</span>
         </div>
@@ -120,7 +120,7 @@ function SheetBody({
 
       {/* Position strip — same cards, different answer */}
       <div className="mb-4">
-        <p className="text-[10px] text-gold-light/40 uppercase tracking-widest mb-2">
+        <p className="text-[10px] text-mist/40 uppercase tracking-widest mb-2">
           {label} across seats
         </p>
         <div className="flex justify-between">
@@ -139,7 +139,7 @@ function SheetBody({
                 </span>
                 <span
                   className={`text-[9px] font-semibold ${
-                    seat === position ? 'text-gold' : 'text-gold-light/40'
+                    seat === position ? 'text-accent' : 'text-mist/40'
                   }`}
                 >
                   {l}
@@ -152,10 +152,10 @@ function SheetBody({
 
       {/* Why */}
       <div className="glass rounded-lg p-3">
-        <span className="text-[9px] uppercase tracking-widest text-gold/60 font-bold">
+        <span className="text-[9px] uppercase tracking-widest text-accent/60 font-bold">
           Lever: {info.lever}
         </span>
-        <p className="text-sm text-gold-light/70 leading-relaxed mt-1">{info.text}</p>
+        <p className="text-sm text-mist/70 leading-relaxed mt-1">{info.text}</p>
       </div>
     </div>
   );

@@ -40,7 +40,7 @@ export function RangeMatrix({
   graded,
 }: RangeMatrixProps) {
   return (
-    <div className="glass rounded-xl p-2" style={{ containerType: 'inline-size' }}>
+    <div className="glass rounded-[14px] p-2" style={{ containerType: 'inline-size' }}>
       <div
         className="grid gap-0.5 w-full"
         style={{ gridTemplateColumns: 'repeat(13, 1fr)' }}
@@ -75,7 +75,7 @@ export function RangeMatrix({
             if (dimmed) {
               textColor = 'rgba(255,255,255,0.15)';
             } else if (drillHidden) {
-              // Uniform: selected cells get dark text on gold, everything else the
+              // Uniform: selected cells get dark text on accent, everything else the
               // same mid-grey — freq must not change the brightness here.
               textColor = isSelected ? 'rgba(13,13,13,0.95)' : 'rgba(255,255,255,0.55)';
             } else if (freq > 0 || grade || isSelected) {
@@ -91,7 +91,7 @@ export function RangeMatrix({
                 onClick={tappable ? () => onCellTap!(row, col) : undefined}
                 className={`aspect-square flex items-center justify-center rounded font-bold transition-all ${
                   tappable ? 'cursor-pointer' : 'cursor-default'
-                } ${isSelected && mode === 'drill' ? 'ring-1 ring-gold' : ''}`}
+                } ${isSelected && mode === 'drill' ? 'ring-1 ring-accent' : ''}`}
                 style={{
                   // Font scales with the grid's own width (container units), so
                   // every mode renders identically and nothing ever overflows.

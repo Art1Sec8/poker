@@ -19,6 +19,7 @@ async function results(page: Page): Promise<[number, number]> {
 
 test("hold'em: aces are a big favourite over kings", async ({ page }) => {
   await page.goto('/equity');
+  await page.getByRole('button', { name: "Hold'em" }).click();
   const calc = page.getByRole('button', { name: 'Calculate' });
   await expect(calc).toBeDisabled();
 
@@ -37,7 +38,7 @@ test("hold'em: aces are a big favourite over kings", async ({ page }) => {
 
 test('PLO: AAKK double-suited is a solid favourite over a suited rundown', async ({ page }) => {
   await page.goto('/equity');
-  await page.getByRole('button', { name: 'PLO', exact: true }).click();
+  // Omaha is the default variant.
   await expect(page.getByText('Hand 1 (4 cards)')).toBeVisible();
 
   await pick(page, 'equity-hand-1', ['A♠', 'A♥', 'K♠', 'K♥']);
@@ -58,6 +59,7 @@ test('PLO: AAKK double-suited is a solid favourite over a suited rundown', async
 test('Clear removes previous results', async ({ page }) => {
   test.fail();
   await page.goto('/equity');
+  await page.getByRole('button', { name: "Hold'em" }).click();
   await pick(page, 'equity-hand-1', ['A♠', 'A♥']);
   await pick(page, 'equity-hand-2', ['K♠', 'K♥']);
   await page.getByRole('button', { name: 'Calculate' }).click();

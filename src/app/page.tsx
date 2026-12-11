@@ -2,129 +2,119 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { PlayingCard, CardGroup } from '@/components/ui/PlayingCard';
+import { PlayingCard } from '@/components/ui/PlayingCard';
+import { ChipStack } from '@/components/play/Chips';
+import { Icon, IconName } from '@/components/ui/Icon';
 import { parseCards } from '@/engine/card';
 
-const features = [
-  {
-    href: '/quiz',
-    title: 'Hand Quiz',
-    description: 'Test your decision-making under pressure',
-    icon: '🎯',
-    gradient: 'from-amber-900/40 to-amber-950/60',
-  },
-  {
-    href: '/ranges',
-    title: 'Preflop Ranges',
-    description: 'Master opening ranges by position',
-    icon: '📊',
-    gradient: 'from-emerald-900/40 to-emerald-950/60',
-  },
-  {
-    href: '/play',
-    title: 'Play vs AI',
-    description: 'Practice against AI with coaching',
-    icon: '🃏',
-    gradient: 'from-red-900/40 to-red-950/60',
-  },
-  {
-    href: '/multiplayer',
-    title: 'Multiplayer',
-    description: 'Play live with friends online',
-    icon: '👥',
-    gradient: 'from-purple-900/40 to-purple-950/60',
-  },
-  {
-    href: '/equity',
-    title: 'Equity Calc',
-    description: 'Calculate hand vs hand equity',
-    icon: '📈',
-    gradient: 'from-blue-900/40 to-blue-950/60',
-  },
-  {
-    href: '/history',
-    title: 'Hand History',
-    description: 'Review and replay past hands',
-    icon: '📜',
-    gradient: 'from-teal-900/40 to-teal-950/60',
-  },
+const tools: { href: string; title: string; description: string; icon: IconName; tint: string }[] = [
+  { href: '/quiz', title: 'Hand Quiz', description: 'Decide under pressure', icon: 'quiz', tint: '#5fe9d0' },
+  { href: '/ranges', title: 'Preflop Ranges', description: 'Opening ranges by seat', icon: 'ranges', tint: '#5fe9d0' },
+  { href: '/equity', title: 'Equity Calc', description: 'Hand vs hand odds', icon: 'equity', tint: '#5fe9d0' },
+  { href: '/history', title: 'Hand History', description: 'Replay past hands', icon: 'history', tint: '#5fe9d0' },
 ];
 
 export default function Home() {
-  const demoCards = parseCards('AhKh');
+  const demoCards = parseCards('AsKsQhJh');
 
   return (
     <main className="min-h-screen pb-28">
-      {/* Hero section */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-midnight via-background to-background" />
-        <div className="absolute inset-0 vignette" />
+      <div className="max-w-lg mx-auto px-4 pt-8">
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          <p className="text-[10px] font-medium uppercase tracking-[0.32em] text-accent">Omaha &middot; Hold&apos;em</p>
+          <h1 className="mt-2 text-[40px] leading-none font-semibold text-white">Poker Trainer</h1>
+          <p className="mt-2.5 text-sm text-white/50">Train against the AI, then deal the family in.</p>
+        </motion.div>
 
-        <div className="relative max-w-lg mx-auto px-6 pt-10 pb-8 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: 'easeOut' }}
-          >
-            <h1 className="text-5xl font-bold tracking-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
-              <span className="gold-shimmer">Poker</span>
-              <span className="text-foreground ml-2">Trainer</span>
-            </h1>
-            <p className="mt-3 text-gold-light/50 text-sm tracking-widest uppercase">
-              Hold&apos;em &middot; PLO &middot; AI Coach
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex justify-center mt-5"
-          >
-            <CardGroup cards={demoCards} size="lg" overlap={true} />
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Feature cards */}
-      <div className="max-w-lg mx-auto px-4 -mt-2">
-        <div className="grid grid-cols-2 gap-3">
-          {features.map((feature, i) => (
-            <motion.div
-              key={feature.href}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 + i * 0.1 }}
-            >
-              <Link href={feature.href}>
-                <div className="glass rounded-xl p-4 h-full hover:border-gold/30 transition-all duration-300 group cursor-pointer relative overflow-hidden">
-                  <div className={`absolute inset-0 rounded-xl bg-gradient-to-br ${feature.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-                  <div className="relative">
-                    <span className="text-2xl">{feature.icon}</span>
-                    <h2 className="mt-2 text-sm font-semibold text-gold-light tracking-wide" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
-                      {feature.title}
-                    </h2>
-                    <p className="mt-1 text-[11px] text-gold-light/40 leading-relaxed">
-                      {feature.description}
-                    </p>
-                  </div>
+        {/* Felt hero with a double-suited Omaha hand */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.45, delay: 0.1 }}
+          className="relative mt-6 h-44 rounded-[26px] table-rail p-[7px]"
+        >
+          <div className="relative h-full rounded-[20px] table-felt overflow-hidden">
+            <div className="absolute inset-3 rounded-[12px] table-line" />
+            <div className="absolute left-5 top-5 flex items-end gap-1.5">
+              <ChipStack amount={400} bigBlind={10} size={22} />
+              <ChipStack amount={60} bigBlind={10} size={22} />
+              <ChipStack amount={20} bigBlind={10} size={22} />
+            </div>
+            <div className="absolute inset-x-0 -bottom-7 flex justify-center">
+              {demoCards.map((card, i) => (
+                <div
+                  key={card}
+                  style={{
+                    marginLeft: i === 0 ? 0 : -18,
+                    transform: `rotate(${(i - 1.5) * 9}deg) translateY(${Math.abs(i - 1.5) * 7}px)`,
+                  }}
+                >
+                  <PlayingCard card={card} size="lg" delay={0.25 + i * 0.08} />
                 </div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Primary ways to play */}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <PlayTile
+            href="/play"
+            title="Play vs AI"
+            description="Practice table with a coach"
+            icon="play"
+            className="btn-primary"
+          />
+          <PlayTile
+            href="/multiplayer"
+            title="Multiplayer"
+            description="Family table, join by code"
+            icon="multi"
+            className="glass"
+          />
+        </div>
+
+        {/* Training tools */}
+        <p className="mt-6 mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/50">Training</p>
+        <div className="grid grid-cols-2 gap-3">
+          {tools.map((tool, i) => (
+            <motion.div
+              key={tool.href}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.25 + i * 0.06 }}
+            >
+              <Link href={tool.href} className="glass block rounded-[14px] p-4 h-full active:scale-[0.98] transition-transform">
+                <span
+                  className="flex w-10 h-10 items-center justify-center rounded-xl"
+                  style={{ background: `${tool.tint}14`, color: tool.tint, boxShadow: `0 0 0 1px ${tool.tint}40` }}
+                >
+                  <Icon name={tool.icon} size={22} />
+                </span>
+                <h2 className="mt-3 text-[15px] font-semibold text-white">{tool.title}</h2>
+                <p className="mt-0.5 text-xs text-white/45">{tool.description}</p>
               </Link>
             </motion.div>
           ))}
         </div>
       </div>
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
-        className="max-w-lg mx-auto px-6 mt-8 text-center"
-      >
-        <p className="text-[10px] text-gold-light/30 tracking-widest uppercase">
-          Supports No-Limit Hold&apos;em &middot; Pot-Limit Omaha
-        </p>
-      </motion.div>
     </main>
+  );
+}
+
+function PlayTile({ href, title, description, icon, className }: { href: string; title: string; description: string; icon: IconName; className: string }) {
+  const primary = className.includes('btn-primary');
+  return (
+    <Link
+      href={href}
+      className={`relative block overflow-hidden rounded-[14px] p-4 active:scale-[0.98] transition-transform ${className}`}
+    >
+      <Icon name={icon} size={84} className={`absolute -right-4 -bottom-4 ${primary ? 'text-black/10' : 'text-white/[0.06]'}`} />
+      <span className={`flex w-10 h-10 items-center justify-center rounded-xl ${primary ? 'bg-black/15 text-accent-ink' : 'bg-accent/10 text-accent ring-1 ring-accent/30'}`}>
+        <Icon name={icon} size={22} />
+      </span>
+      <h2 className={`mt-3 text-lg font-semibold ${primary ? 'text-accent-ink' : 'text-white'}`}>{title}</h2>
+      <p className={`mt-0.5 text-xs ${primary ? 'text-accent-ink/70' : 'text-white/50'}`}>{description}</p>
+    </Link>
   );
 }

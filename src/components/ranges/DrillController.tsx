@@ -122,7 +122,7 @@ export function DrillController({ position }: { position: Position }) {
     return (
       <div className="space-y-4">
         <RangeMatrix range={target} mode="drill" graded={graded} />
-        <div className="flex gap-4 justify-center text-[10px] text-gold-light/40">
+        <div className="flex gap-4 justify-center text-[10px] text-mist/40">
           <span className="flex items-center gap-1">
             <span className="w-3 h-3 rounded" style={{ background: 'rgba(34,197,94,0.55)' }} /> Correct open
           </span>
@@ -140,9 +140,9 @@ export function DrillController({ position }: { position: Position }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gold-light/60 text-center">
-        Tap every hand you would <span className="text-gold font-semibold">open</span> from{' '}
-        <span className="text-gold font-semibold">{position}</span>. The board is blank — no
+      <p className="text-sm text-mist/60 text-center">
+        Tap every hand you would <span className="text-accent font-semibold">open</span> from{' '}
+        <span className="text-accent font-semibold">{position}</span>. The board is blank — no
         peeking.
       </p>
       <RangeMatrix range={target} mode="drill" selected={selected} onCellTap={toggle} />
@@ -162,7 +162,7 @@ export function DrillController({ position }: { position: Position }) {
           });
         }}
         disabled={selected.size === 0}
-        className="w-full py-3 rounded-xl bg-gradient-to-r from-gold-dark to-gold text-background font-bold text-sm tracking-wide hover:opacity-90 transition-opacity disabled:opacity-30"
+        className="w-full py-3 rounded-xl btn-primary font-bold text-sm tracking-wide hover:opacity-90 transition-opacity disabled:opacity-30"
       >
         Submit range ({selected.size} hands)
       </button>

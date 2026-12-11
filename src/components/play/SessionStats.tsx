@@ -1,6 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
+import { Icon } from '@/components/ui/Icon';
 
 interface SessionStatsProps {
   stats: {
@@ -29,9 +30,10 @@ export function SessionStats({ stats, isOpen, onToggle }: SessionStatsProps) {
       {/* Toggle button */}
       <button
         onClick={onToggle}
-        className="fixed top-4 right-4 z-40 w-8 h-8 rounded-full glass flex items-center justify-center text-gold/60 hover:text-gold transition-colors"
+        aria-label="Session stats"
+        className="fixed top-2.5 right-3 z-40 w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white/70"
       >
-        <span className="text-sm">📊</span>
+        <Icon name="stats" size={18} />
       </button>
 
       {/* Stats panel */}
@@ -41,9 +43,9 @@ export function SessionStats({ stats, isOpen, onToggle }: SessionStatsProps) {
             initial={{ opacity: 0, x: 200 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 200 }}
-            className="fixed top-14 right-4 z-40 w-56 glass rounded-xl p-4"
+            className="fixed top-14 right-4 z-40 w-56 glass rounded-[14px] p-4"
           >
-            <h3 className="text-[10px] text-gold/60 uppercase tracking-widest font-semibold mb-3">
+            <h3 className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3">
               Session Stats
             </h3>
 
@@ -81,8 +83,8 @@ export function SessionStats({ stats, isOpen, onToggle }: SessionStatsProps) {
 function StatRow({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex justify-between items-center" title={hint}>
-      <span className="text-[11px] text-gold-light/50">{label}</span>
-      <span className="text-sm font-bold text-gold">{value}</span>
+      <span className="text-[11px] text-mist/50">{label}</span>
+      <span className="text-sm font-bold text-accent">{value}</span>
     </div>
   );
 }

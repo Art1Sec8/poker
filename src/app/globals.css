@@ -1,117 +1,229 @@
 @import "tailwindcss";
 
+/*
+ * Theme: black glass and graphite with a single luminous accent.
+ * Everything colour-related flows from these tokens.
+ */
 :root {
-  --background: #0d0d0d;
-  --foreground: #e8e0d0;
-  --felt: #0c4a2f;
-  --felt-dark: #062a1a;
-  --gold: #c9a84c;
-  --gold-light: #e8d5a3;
-  --gold-dark: #8b7332;
-  --midnight: #0f1923;
-  --crimson: #b22234;
-  --steel: #4a6fa5;
+  --background: #06080b;
+  --surface: #0d1116;
+  --surface-2: #141a21;
+  --line: rgba(255, 255, 255, 0.08);
+  --foreground: #eef2f5;
+  --mist: #c9d3dc;
+  --accent: #5fe9d0;
+  --accent-dim: #1f9c88;
+  --accent-ink: #02130f;
+  --felt: #123a35;
+  --felt-dark: #081a18;
+  --midnight: #0d1116;
+  --crimson: #f0566a;
+  --steel: #8fa3b8;
+  --win: #6ff2b4;
+
+  /* Four-colour deck: easier to read suits at a glance with four hole cards */
+  --suit-spade: #0d1116;
+  --suit-heart: #e5484d;
+  --suit-diamond: #2f7df6;
+  --suit-club: #12a06a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-felt: var(--felt);
   --color-felt-dark: var(--felt-dark);
-  --color-gold: var(--gold);
-  --color-gold-light: var(--gold-light);
-  --color-gold-dark: var(--gold-dark);
+  --color-accent: var(--accent);
+  --color-accent-dim: var(--accent-dim);
+  --color-accent-ink: var(--accent-ink);
+  --color-mist: var(--mist);
   --color-midnight: var(--midnight);
   --color-crimson: var(--crimson);
   --color-steel: var(--steel);
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Playfair Display', Georgia, serif;
+  --color-win: var(--win);
+  --font-sans: 'Geist', 'Inter', system-ui, sans-serif;
+  --font-display: 'Geist', 'Inter', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--background);
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(90% 45% at 50% -8%, rgba(95, 233, 208, 0.10) 0%, transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 100% 36px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 36px 100%,
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Geist', 'Inter', system-ui, sans-serif;
+  font-feature-settings: 'tnum' 1, 'ss01' 1;
   min-height: 100vh;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--midnight);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--gold-dark);
-  border-radius: 3px;
+h1, h2, h3, .font-display {
+  font-family: 'Geist', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 
-/* Glassmorphism utility */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #232b35; border-radius: 3px; }
+
+/* Glass panel */
 .glass {
-  background: rgba(15, 25, 35, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(201, 168, 76, 0.15);
+  background: linear-gradient(180deg, rgba(22, 28, 36, 0.82), rgba(11, 14, 19, 0.88));
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 48px -28px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
-/* Felt texture for poker table */
+/* Primary call-to-action */
+.btn-primary {
+  background: linear-gradient(180deg, #8ff5e2 0%, var(--accent) 55%, #3fd4ba 100%);
+  color: var(--accent-ink);
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 0 0 1px rgba(95, 233, 208, 0.5), 0 0 28px -4px rgba(95, 233, 208, 0.55);
+}
+
+/* Secondary and quiet buttons */
+.btn-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06));
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.btn-ghost {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Poker table ---------- */
+
+/* Anodised rail with a lit inner edge */
+.table-rail {
+  background: linear-gradient(165deg, #2a313a 0%, #12161b 38%, #07090c 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 -8px 18px rgba(0, 0, 0, 0.7) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.8),
+    0 40px 80px -30px rgba(0, 0, 0, 1),
+    0 0 90px -30px rgba(95, 233, 208, 0.35);
+}
+
+.table-felt {
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 40%, rgba(120, 255, 230, 0.13), transparent 70%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.4px) 0 0 / 9px 9px,
+    radial-gradient(ellipse at 50% 45%, var(--felt) 0%, var(--felt-dark) 72%, #040d0c 100%);
+  box-shadow:
+    0 0 0 1px rgba(95, 233, 208, 0.75),
+    0 0 14px 1px rgba(95, 233, 208, 0.45),
+    0 0 26px rgba(95, 233, 208, 0.22) inset,
+    0 18px 40px rgba(0, 0, 0, 0.7) inset;
+}
+
+.table-line {
+  border: 1px solid rgba(95, 233, 208, 0.16);
+}
+
+/* Old utility names still used by a few pages */
 .felt-bg {
-  background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 70%, #041510 100%);
+  background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 75%, #040d0c 100%);
 }
+.vignette { box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.55); }
+.glow-accent { box-shadow: 0 0 0 1.5px var(--accent), 0 0 18px rgba(95, 233, 208, 0.6); }
+.glow-emerald { box-shadow: 0 0 18px rgba(111, 242, 180, 0.45); }
 
-/* Gold shimmer animation */
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.gold-shimmer {
-  background: linear-gradient(90deg, var(--gold-dark), var(--gold-light), var(--gold), var(--gold-dark));
-  background-size: 200% 100%;
-  animation: shimmer 3s ease-in-out infinite;
+.accent-shimmer {
+  background: linear-gradient(90deg, #fff, var(--accent));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-/* Vignette overlay */
-.vignette {
-  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.6);
+/* ---------- Cards ---------- */
+
+.card-face {
+  background: linear-gradient(168deg, #ffffff 0%, #f5f7f9 55%, #e4e9ee 100%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 18px -8px rgba(0, 0, 0, 0.8);
 }
 
-/* Glow effects */
-.glow-gold {
-  box-shadow: 0 0 15px rgba(201, 168, 76, 0.3), 0 0 30px rgba(201, 168, 76, 0.1);
+.card-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(95, 233, 208, 0.16) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgba(95, 233, 208, 0.16) 0 1px, transparent 1px 6px),
+    linear-gradient(160deg, #1b222b 0%, #0b0e13 100%);
+  box-shadow: 0 0 0 1px rgba(95, 233, 208, 0.55), 0 0 0 2.5px #0b0e13 inset, 0 0 0 3.5px rgba(95, 233, 208, 0.35) inset, 0 8px 14px -6px rgba(0, 0, 0, 0.8);
 }
 
-.glow-emerald {
-  box-shadow: 0 0 15px rgba(12, 74, 47, 0.5), 0 0 30px rgba(12, 74, 47, 0.2);
+.card-win {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 18px 1px rgba(95, 233, 208, 0.75), 0 10px 18px -8px rgba(0, 0, 0, 0.8);
 }
 
-/* Safe area bottom padding for iOS */
-.safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0);
+/* ---------- Chips ---------- */
+
+.chip {
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--chip) 0 40%, rgba(255, 255, 255, 0.55) 41% 45%, transparent 46%),
+    repeating-conic-gradient(var(--chip) 0 22.5deg, var(--chip-edge) 22.5deg 45deg);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 1.5px 0 var(--chip-edge), 0 3px 4px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
 }
 
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
+/* ---------- Range slider ---------- */
+
+input[type='range'].bet-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--accent) var(--fill, 0%), rgba(255, 255, 255, 0.14) var(--fill, 0%));
+  outline-offset: 10px;
+}
+input[type='range'].bet-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 0 0 5px rgba(95, 233, 208, 0.25), 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+input[type='range'].bet-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 0 0 5px rgba(95, 233, 208, 0.25);
 }
 
-/* Focus visible for accessibility */
+/* Slow pulse on whoever is to act */
+@keyframes act-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px var(--accent), 0 0 14px rgba(95, 233, 208, 0.45); }
+  50% { box-shadow: 0 0 0 1px var(--accent), 0 0 26px rgba(95, 233, 208, 0.8); }
+}
+.to-act { animation: act-pulse 1.8s ease-in-out infinite; }
+
+.safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0); }
+
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
-/* Hide scrollbar but keep functionality */
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

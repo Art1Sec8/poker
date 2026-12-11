@@ -7,6 +7,8 @@ import type { Page } from '@playwright/test';
 
 async function startSeeded(page: Page, seed: number) {
   await page.goto(`/play?seed=${seed}`);
+  // The app opens on Omaha; these seeds are Hold'em hands.
+  await page.getByRole('button', { name: "Hold'em" }).click();
   await page.getByRole('button', { name: 'Start Game' }).click();
   await expect(page.getByText('Hand #1')).toBeVisible();
 }
