@@ -237,14 +237,17 @@ function priceDrill(rng: Rng): Drill {
 
     const live = unseen(hero, villain, board);
     const outs: Card[] = [];
-    let share = 0;
+    let ties = 0;
     for (const c of live) {
       const a = evaluatePloHand(hero, [...board, c]).rank;
       const b = evaluatePloHand(villain, [...board, c]).rank;
-      if (a < b) { outs.push(c); share += 1; } else if (a === b) share += 0.5;
+      if (a < b) outs.push(c);
+      else if (a === b) ties++;
     }
+    // Split pots would make "outs" and equity disagree, so keep to spots without them.
+    if (ties > 0) continue;
     if (outs.length < 4 || outs.length > 22) continue;
-    const eq = share / live.length;
+    const eq = outs.length / live.length;
 
     const pot = pick([40, 60, 80, 100, 120], rng);
     const bet = Math.max(5, Math.round((pot * pick([1 / 3, 1 / 2, 3 / 4, 1], rng)) / 5) * 5);

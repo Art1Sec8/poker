@@ -35,7 +35,11 @@ function useDrillDealer() {
   const requestRef = useRef(0);
   const [drill, setDrill] = useState<Drill | null>(null);
 
-  useEffect(() => () => workerRef.current?.terminate(), []);
+  useEffect(() => () => {
+    // Drop the reference too, so a remount (React Strict Mode in dev) starts a live worker.
+    workerRef.current?.terminate();
+    workerRef.current = null;
+  }, []);
 
   const deal = useCallback((kind: DrillKind) => {
     const id = ++requestRef.current;
