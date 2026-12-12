@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HandReplay } from '@/components/play/HandReplay';
 import { CardGroup } from '@/components/ui/PlayingCard';
+import { LeakReport, ReviewList, reviewSummary } from '@/components/play/HandReview';
+import { LeakTotals, Verdict, emptyLeakTotals } from '@/engine/coach';
+import { clearLeaks, loadLeaks } from '@/lib/leaks';
 
 interface SavedHand {
   timestamp: number;
@@ -22,16 +25,20 @@ interface SavedHand {
   actionHistory: any[];
   smallBlind: number;
   bigBlind: number;
+  /** The coach's verdict on each of the player's decisions. Absent on older hands. */
+  review?: Verdict[];
 }
 
 export default function HistoryPage() {
   const [hands, setHands] = useState<SavedHand[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [leaks, setLeaks] = useState<LeakTotals>(emptyLeakTotals);
 
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem('poker-hand-history') || '[]');
       setHands(stored.reverse()); // newest first
+      setLeaks(loadLeaks());
     } catch {
       setHands([]);
     }
@@ -39,6 +46,8 @@ export default function HistoryPage() {
 
   function handleClear() {
     localStorage.removeItem('poker-hand-history');
+    clearLeaks();
+    setLeaks(emptyLeakTotals());
     setHands([]);
     setSelectedIndex(null);
   }
@@ -73,6 +82,15 @@ export default function HistoryPage() {
                 hand={hands[selectedIndex] as any}
                 onClose={() => setSelectedIndex(null)}
               />
+              {(hands[selectedIndex].review?.length ?? 0) > 0 && (
+                <div className="glass mt-3 rounded-[14px] p-3">
+                  <div className="flex items-baseline justify-between px-2 pb-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">Coach review</span>
+                    <span className="text-[10px] text-white/40">{reviewSummary(hands[selectedIndex].review!)}</span>
+                  </div>
+                  <ReviewList review={hands[selectedIndex].review!} startOpen />
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -80,6 +98,7 @@ export default function HistoryPage() {
         {/* Hand list */}
         {selectedIndex === null && (
           <div className="space-y-2">
+            {hands.length > 0 && <LeakReport totals={leaks} />}
             {hands.length === 0 ? (
               <div className="glass rounded-[14px] p-8 text-center">
                 <div className="text-2xl mb-2">📜</div>
@@ -92,6 +111,7 @@ export default function HistoryPage() {
               hands.map((hand, i) => {
                 const humanPlayer = hand.players.find(p => p.name === 'You');
                 const actionCount = hand.actionHistory.length;
+                const mistakes = (hand.review ?? []).filter(v => v.grade === 'mistake').length;
 
                 return (
                   <motion.div
@@ -104,35 +124,33 @@ export default function HistoryPage() {
                       onClick={() => setSelectedIndex(i)}
                       className="w-full glass rounded-[14px] p-3 text-left hover:border-accent/30 transition-all group"
                     >
-                      <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-accent">#{hand.handNumber}</span>
                           <span className="text-[9px] text-accent/40 uppercase tracking-wider">{hand.variant}</span>
+                          {mistakes > 0 && (
+                            <span className="rounded-full bg-crimson/15 px-1.5 py-px text-[9px] font-semibold text-crimson">
+                              {mistakes} mistake{mistakes === 1 ? '' : 's'}
+                            </span>
+                          )}
                         </div>
-                        <span className="text-[9px] text-mist/30">
-                          {new Date(hand.timestamp).toLocaleTimeString()}
+                        <span className="text-[9px] text-mist/40">
+                          Pot ${hand.pot} · {actionCount} actions · {new Date(hand.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          {/* Hero cards */}
-                          {humanPlayer && humanPlayer.holeCards.length > 0 && (
-                            <CardGroup cards={humanPlayer.holeCards} size="sm" overlap={true} />
-                          )}
-                          {/* Board */}
-                          {hand.board.length > 0 && (
-                            <div className="flex items-center gap-1">
-                              <span className="text-[9px] text-accent/30 mx-1">|</span>
-                              <CardGroup cards={hand.board} size="sm" overlap={true} />
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="text-right">
-                          <div className="text-[10px] text-accent/50">Pot: ${hand.pot}</div>
-                          <div className="text-[9px] text-mist/30">{actionCount} actions</div>
-                        </div>
+                      <div className="flex items-center gap-2">
+                        {/* Hero cards */}
+                        {humanPlayer && humanPlayer.holeCards.length > 0 && (
+                          <CardGroup cards={humanPlayer.holeCards} size="xs" overlap={false} />
+                        )}
+                        {/* Board */}
+                        {hand.board.length > 0 && (
+                          <>
+                            <span className="h-6 w-px bg-white/10" />
+                            <CardGroup cards={hand.board} size="xs" overlap={false} />
+                          </>
+                        )}
                       </div>
                     </button>
                   </motion.div>

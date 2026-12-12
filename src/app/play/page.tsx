@@ -6,6 +6,8 @@ import { useGame } from '@/context/GameContext';
 import { useUI } from '@/context/UIContext';
 import { useGameState } from '@/hooks/useGameState';
 import { useCoach } from '@/hooks/useCoach';
+import { useMathCoach } from '@/hooks/useMathCoach';
+import { ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { seedRandom } from '@/engine/rng';
 import { GameVariantToggle } from '@/components/shared/GameVariantToggle';
 import { StakesSelector } from '@/components/shared/StakesSelector';
@@ -22,6 +24,7 @@ export default function PlayPage() {
   const { setImmersive } = useUI();
   const game = useGameState();
   const coach = useCoach();
+  const maths = useMathCoach();
   const [isSetup, setIsSetup] = useState(true);
 
   // Hide the bottom nav while seated at the table; restore it on the setup
@@ -64,6 +67,7 @@ export default function PlayPage() {
   // Get coach advice when it's player's turn
   useEffect(() => {
     if (game.isPlayerTurn && game.state && coach.coachEnabled) {
+      maths.readLive(game.state);
       coach.getAdvice(game.state);
     }
   }, [game.isPlayerTurn, game.state?.street, game.state?.handNumber, coach.coachEnabled]);
@@ -72,6 +76,7 @@ export default function PlayPage() {
   useEffect(() => {
     if (game.state && !game.state.isHandComplete) {
       coach.clearReview();
+      maths.startHand(game.state.handNumber);
     }
   }, [game.state?.handNumber]);
 
@@ -94,6 +99,7 @@ export default function PlayPage() {
           actionHistory: lastHand.actionHistory,
           smallBlind: lastHand.smallBlind,
           bigBlind: lastHand.bigBlind,
+          review: maths.review,
         });
         // Keep last 50 hands
         const trimmed = existing.slice(-50);
@@ -102,12 +108,27 @@ export default function PlayPage() {
     }
   }, [game.state?.isHandComplete, game.handHistory.length]);
 
+  // Verdicts can land just after the hand is saved; keep the saved copy current.
+  useEffect(() => {
+    if (!game.state?.isHandComplete || maths.review.length === 0) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem('poker-hand-history') || '[]');
+      const last = saved[saved.length - 1];
+      if (last && last.handNumber === game.state.handNumber) {
+        last.review = maths.review;
+        localStorage.setItem('poker-hand-history', JSON.stringify(saved));
+      }
+    } catch { /* ignore storage errors */ }
+  }, [maths.review, game.state?.isHandComplete, game.state?.handNumber]);
+
   const handleAction = useCallback((type: ActionType, amount?: number) => {
+    // The maths coach grades every decision, whether or not live advice is on.
+    if (game.state) maths.record(game.state, type, amount ?? 0);
     if (game.state && coach.coachEnabled) {
       coach.reviewAction(game.state, type, amount ?? 0);
     }
     game.performAction(type, amount);
-  }, [game.state, game.performAction, coach]);
+  }, [game.state, game.performAction, coach, maths]);
 
   // Setup screen
   if (isSetup) {
@@ -240,6 +261,7 @@ export default function PlayPage() {
         onToggle={coach.toggleCoach}
         analysis={coach.analysis}
         isLoading={coach.isLoading}
+        live={game.isPlayerTurn ? maths.live : null}
         showReview={game.state.isHandComplete}
       />
 
@@ -343,6 +365,17 @@ export default function PlayPage() {
                   return 'You broke even';
                 })()}
               </p>
+              {maths.review.length > 0 && (
+                <div className="mb-2.5 rounded-[12px] border border-white/[0.07] bg-black/20 p-2 text-left">
+                  <div className="flex items-baseline justify-between px-2 pb-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">Coach review</span>
+                    <span className="text-[10px] text-white/40">{reviewSummary(maths.review)}</span>
+                  </div>
+                  <div className="max-h-36 overflow-y-auto hide-scrollbar">
+                    <ReviewList key={game.state.handNumber + '-' + maths.review.length} review={maths.review} />
+                  </div>
+                </div>
+              )}
               <button
                 onClick={() => game.startNewHand()}
                 className="w-full h-12 rounded-[14px] font-display font-bold text-[17px] btn-primary active:translate-y-0.5 transition-all"
