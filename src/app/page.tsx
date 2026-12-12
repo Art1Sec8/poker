@@ -74,6 +74,20 @@ export default function Home() {
           />
         </div>
 
+        {/* The fastest way to improve: generated Omaha drills */}
+        <Link
+          href="/train"
+          className="glass ring-1 ring-accent/30 mt-3 flex items-center gap-3 rounded-[14px] p-4 active:scale-[0.99] transition-transform"
+        >
+          <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/30">
+            <Icon name="drill" size={22} />
+          </span>
+          <span className="min-w-0">
+            <h2 className="text-[15px] font-semibold text-white">Omaha Drills</h2>
+            <p className="mt-0.5 text-xs text-white/50">Nuts, equity and pot odds. Endless spots that target your weakest skill.</p>
+          </span>
+        </Link>
+
         {/* Training tools */}
         <p className="mt-6 mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/50">Training</p>
         <div className="grid grid-cols-2 gap-3">
