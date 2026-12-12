@@ -9,10 +9,11 @@ const PATHS: Record<string, React.ReactNode> = {
   coach: <><path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9z" /><path d="M6.5 11.2V16c1.5 1.6 3.3 2.3 5.5 2.3s4-.7 5.5-2.3v-4.8" /></>,
   stats: <path d="M4 19.5V10M9.3 19.5V4.5M14.7 19.5v-7M20 19.5V8" />,
   chat: <path d="M4 5.5h16v10.5H10.5L6 19.8V16H4V5.5z" />,
+  drill: <path d="M13 3 5 13.5h6L10 21l8.5-11H12.5L13 3z" />,
   share: <><path d="M12 15V4M8 7.5 12 3.5l4 4" /><path d="M5 12v7.5h14V12" /></>,
 };
 
-export type IconName = 'home' | 'quiz' | 'ranges' | 'play' | 'multi' | 'history' | 'equity' | 'coach' | 'stats' | 'chat' | 'share';
+export type IconName = 'home' | 'quiz' | 'ranges' | 'play' | 'multi' | 'history' | 'equity' | 'coach' | 'stats' | 'chat' | 'share' | 'drill';
 
 export function Icon({ name, size = 24, className = '' }: { name: IconName; size?: number; className?: string }) {
   return (

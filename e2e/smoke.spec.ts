@@ -3,6 +3,7 @@ import { test, expect } from './fixtures';
 const routes = [
   { path: '/', heading: /poker/i },
   { path: '/quiz', heading: /quiz/i },
+  { path: '/train', heading: 'Omaha Drills' },
   { path: '/ranges', heading: 'Range Academy' },
   { path: '/play', heading: /play|game/i },
   { path: '/multiplayer', heading: /multiplayer/i },

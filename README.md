@@ -8,6 +8,7 @@ A Pot-Limit Omaha and Texas Hold'em trainer with a phone-first graphical table. 
 
 - **Play** (`/play`): heads-up or multiway against AI with a turn timer, hand history, and an optional AI coach that grades each decision.
 - **Range Academy** (`/ranges`): explore, drill, and learn preflop opening ranges by position on a hand matrix with a scorecard.
+- **Omaha Drills** (`/train`): endless generated PLO spots graded with exact maths. Four drills: reading the nuts, flop equity, pot odds from counted outs, and preflop hand strength. Accuracy is tracked per drill and mixed practice deals more of your weakest one.
 - **Quiz** (`/quiz`): scenario-based decision quiz.
 - **Equity** (`/equity`): Monte Carlo equity calculator for Hold'em and PLO.
 - **History** (`/history`): replay past hands.

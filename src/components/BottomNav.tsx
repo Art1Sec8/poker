@@ -8,9 +8,9 @@ const ITEMS: { href: string; icon: IconName; label: string }[] = [
   { href: '/', icon: 'home', label: 'Home' },
   { href: '/play', icon: 'play', label: 'Play' },
   { href: '/multiplayer', icon: 'multi', label: 'Family' },
+  { href: '/train', icon: 'drill', label: 'Drills' },
   { href: '/quiz', icon: 'quiz', label: 'Quiz' },
   { href: '/ranges', icon: 'ranges', label: 'Ranges' },
-  { href: '/history', icon: 'history', label: 'History' },
 ];
 
 export function BottomNav() {
