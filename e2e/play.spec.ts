@@ -2,13 +2,15 @@ import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
 
 // /play?seed=N makes the deck and AI deterministic, so each seed replays the
-// same hand. Defaults: two "regular" AI opponents, 5/10 blinds, $1000 buy-in.
+// same hand. Setup: two "regular" AI opponents, 5/10 blinds, $1000 buy-in.
 // The hero is the big blind on hand one.
 
 async function startSeeded(page: Page, seed: number) {
   await page.goto(`/play?seed=${seed}`);
   // The app opens on Omaha; these seeds are Hold'em hands.
   await page.getByRole('button', { name: "Hold'em" }).click();
+  // ...and were recorded against the Regular AI; the table defaults to Shark.
+  await page.getByRole('button', { name: 'regular', exact: true }).click();
   await page.getByRole('button', { name: 'Start Game' }).click();
   await expect(page.getByText('Hand #1')).toBeVisible();
 }

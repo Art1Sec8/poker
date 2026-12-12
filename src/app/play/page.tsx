@@ -34,7 +34,7 @@ export default function PlayPage() {
     return () => setImmersive(false);
   }, [isSetup, setImmersive]);
   const [numAI, setNumAI] = useState(2);
-  const [aiDifficulty, setAIDifficulty] = useState<AIDifficulty>('regular');
+  const [aiDifficulty, setAIDifficulty] = useState<AIDifficulty>('shark');
   const [blinds, setBlinds] = useState({ small: 5, big: 10 });
   const [buyIn, setBuyIn] = useState(1000);
   const [showStats, setShowStats] = useState(false);
