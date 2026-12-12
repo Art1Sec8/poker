@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "./providers";
 import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
+
+// Fonts are downloaded at build time and served by this app, so pages never
+// wait on a font server (which matters on a home network or a slow phone).
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Poker Trainer",
@@ -23,12 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased dark" data-scroll-behavior="smooth">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="en" className={`h-full antialiased dark ${geist.variable} ${geistMono.variable}`} data-scroll-behavior="smooth">
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <Providers>
           {children}
