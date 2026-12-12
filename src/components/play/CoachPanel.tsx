@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { CoachAnalysis } from '@/engine/types';
 import { Icon } from '@/components/ui/Icon';
+import type { LiveRead } from '@/hooks/useMathCoach';
 
 interface CoachPanelProps {
   enabled: boolean;
@@ -10,9 +11,11 @@ interface CoachPanelProps {
   analysis: (CoachAnalysis & { equity: number }) | null;
   isLoading: boolean;
   showReview: boolean;
+  /** The maths coach's read on the current spot. Needs no API key. */
+  live?: LiveRead | null;
 }
 
-export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview }: CoachPanelProps) {
+export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview, live }: CoachPanelProps) {
   return (
     <>
       {/* Toggle button */}
@@ -28,16 +31,30 @@ export function CoachPanel({ enabled, onToggle, analysis, isLoading, showReview 
 
       {/* Live advice panel */}
       <AnimatePresence>
-        {enabled && !showReview && (analysis || isLoading) && (
+        {enabled && !showReview && (live || analysis || isLoading) && (
           <motion.div
             initial={{ opacity: 0, x: -200 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -200 }}
             className="fixed top-14 left-4 z-40 w-64 glass rounded-[14px] p-3"
           >
-            <div className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 flex items-center gap-1.5">
-              AI Coach
-            </div>
+            {live && (
+              <div data-testid="coach-live" className={analysis || isLoading ? 'mb-3 border-b border-white/[0.07] pb-3' : ''}>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded ${actionColor(live.action)}`}>{live.action}</span>
+                  <span className="font-mono text-[10px] text-white/55">
+                    {Math.round(live.read.equity * 100)}% equity{live.read.needed > 0 ? ` · need ${Math.round(live.read.needed * 100)}%` : ''}
+                  </span>
+                </div>
+                <p className="text-[11px] text-mist/70 leading-relaxed">{live.reason}</p>
+              </div>
+            )}
+
+            {(analysis || isLoading) && (
+              <div className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 flex items-center gap-1.5">
+                AI Coach
+              </div>
+            )}
 
             {isLoading ? (
               <div className="space-y-2">

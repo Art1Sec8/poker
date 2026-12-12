@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CardGroup } from '@/components/ui/PlayingCard';
 import { ChipStack } from '@/components/play/Chips';
+import { LeakReport } from '@/components/play/HandReview';
+import { LeakTotals } from '@/engine/coach';
+import { loadLeaks } from '@/lib/leaks';
 import {
   DRILL_KINDS, Drill, DrillKind, DrillStats, emptyDrillStats, generateDrill, pickDrillKind, weakestDrill,
 } from '@/engine/drills';
@@ -35,7 +38,11 @@ function useDrillDealer() {
   const requestRef = useRef(0);
   const [drill, setDrill] = useState<Drill | null>(null);
 
-  useEffect(() => () => workerRef.current?.terminate(), []);
+  useEffect(() => () => {
+    // Drop the reference too, so a remount (React Strict Mode in dev) starts a live worker.
+    workerRef.current?.terminate();
+    workerRef.current = null;
+  }, []);
 
   const deal = useCallback((kind: DrillKind) => {
     const id = ++requestRef.current;
@@ -65,6 +72,7 @@ export default function TrainPage() {
   const [mode, setMode] = useState<Mode>('mixed');
   const [progress, setProgress] = useState<Progress | null>(null);
   const [choice, setChoice] = useState<number | null>(null);
+  const [leaks, setLeaks] = useState<LeakTotals | null>(null);
   const { drill, deal } = useDrillDealer();
   const progressRef = useRef<Progress | null>(null);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
@@ -86,6 +94,7 @@ export default function TrainPage() {
     progressRef.current = loaded;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setProgress(loaded);
+    setLeaks(loadLeaks());
     next('mixed');
   }, [next]);
 
@@ -267,6 +276,9 @@ export default function TrainPage() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* What the coach has seen in real hands against the AI */}
+        {leaks && <div className="mt-5"><LeakReport totals={leaks} /></div>}
       </div>
     </main>
   );

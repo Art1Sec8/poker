@@ -78,6 +78,8 @@ describe('generateDrill', () => {
           const eq = exactEquity(d.hero, d.villain!, d.board);
           const needed = d.bet! / (d.pot! + 2 * d.bet!);
           expect(d.answer).toBe(eq > needed ? 0 : 1);
+          // The headline's outs are the whole of hero's equity: no split pots.
+          expect(eq).toBeCloseTo(d.reveal!.cards.length / 40, 10);
           // Every listed out really does win the hand.
           for (const out of d.reveal!.cards) {
             const full = [...d.board, out];

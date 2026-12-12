@@ -85,3 +85,33 @@ test('coach shows advice from the coach API', async ({ page }) => {
   await advice;
   await expect(page.getByText('Mocked coach reasoning for e2e.').first()).toBeVisible();
 });
+
+test('the coach reviews every decision after the hand and saves it to history', async ({ page }) => {
+  await startSeeded(page, 4);
+  await checkDown(page);
+
+  // Four checks, four verdicts. No API key or coach toggle is involved.
+  const review = page.getByTestId('hand-review');
+  await expect(review.getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByText(/4 decisions/)).toBeVisible();
+
+  await page.goto('/history');
+  await expect(page.getByTestId('leak-report')).toContainText('4 decisions');
+  await page.getByRole('button', { name: /#1/ }).click();
+  await expect(page.getByTestId('hand-review').getByRole('listitem')).toHaveCount(4);
+});
+
+test('the coach gives a live read without the coach API', async ({ page }) => {
+  await page.route('**/api/coach', (route) => route.fulfill({ status: 500, json: { error: 'Coach unavailable' } }));
+  await startSeeded(page, 4);
+  await expect(page.getByRole('button', { name: /^Check/ })).toBeEnabled();
+  await page.getByTitle('Enable Coach').click();
+  await expect(page.getByTestId('coach-live')).toContainText(/% equity/);
+
+  // The read must also arrive for the first decision of the next hand.
+  await checkDown(page);
+  await page.getByRole('button', { name: 'Deal Next Hand' }).click();
+  await expect(page.getByText('Hand #2')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Check|Fold)/ }).first()).toBeEnabled();
+  await expect(page.getByTestId('coach-live')).toContainText(/% equity/);
+});
