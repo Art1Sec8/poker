@@ -64,6 +64,15 @@ export default function PlayPage() {
     }
   }, [isSetup, game.state]);
 
+  // Clear coach review on new hand. This runs before the advice effect below so
+  // the reset cannot discard the first live read of the new hand.
+  useEffect(() => {
+    if (game.state && !game.state.isHandComplete) {
+      coach.clearReview();
+      maths.startHand(game.state.handNumber);
+    }
+  }, [game.state?.handNumber]);
+
   // Get coach advice when it's player's turn
   useEffect(() => {
     if (game.isPlayerTurn && game.state && coach.coachEnabled) {
@@ -71,14 +80,6 @@ export default function PlayPage() {
       coach.getAdvice(game.state);
     }
   }, [game.isPlayerTurn, game.state?.street, game.state?.handNumber, coach.coachEnabled]);
-
-  // Clear coach review on new hand
-  useEffect(() => {
-    if (game.state && !game.state.isHandComplete) {
-      coach.clearReview();
-      maths.startHand(game.state.handNumber);
-    }
-  }, [game.state?.handNumber]);
 
   // Save hand history to localStorage
   useEffect(() => {

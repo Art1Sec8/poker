@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards } from '../card';
+import { GameState } from '../types';
 import {
-  DecisionSpot, addVerdict, advise, biggestLeak, emptyLeakTotals, gradeDecision, preflopTier, readSpot,
+  DecisionSpot, addVerdict, advise, biggestLeak, emptyLeakTotals, gradeDecision, preflopTier, readSpot, spotFromState,
 } from '../coach';
 
 function seeded(seed: number) {
@@ -51,6 +52,32 @@ describe('readSpot', () => {
   });
 });
 
+describe('spotFromState', () => {
+  const player = (id: number, chips: number, total: number, currentBet: number) => ({
+    id, name: `P${id}`, chips, holeCards: parseCards(id === 0 ? 'AsJs9h8h' : 'KdKc7d6c'), position: 'BTN' as const,
+    isActive: true, isSittingOut: false, currentBet, totalBetThisHand: total, isHuman: id === 0,
+  });
+  const state = (hero: ReturnType<typeof player>, villain: ReturnType<typeof player>, pot: number): GameState => ({
+    variant: 'plo', street: 'flop', board: parseCards('Ts7s2d'), pot, sidePots: [], players: [hero, villain],
+    currentPlayerIndex: 0, dealerIndex: 0, deck: [], smallBlind: 5, bigBlind: 10, minRaise: 10, handNumber: 1,
+    isHandComplete: false,
+    actionHistory: [{ playerId: 1, type: 'bet', amount: 100, street: 'flop', timestamp: 0 }],
+  });
+
+  it('prices a normal call against the whole pot', () => {
+    const s = spotFromState(state(player(0, 500, 10, 0), player(1, 400, 110, 100), 120));
+    expect(s).toMatchObject({ pot: 120, toCall: 100, opponents: 1, aggressors: 1 });
+  });
+
+  it('leaves out chips a short stack cannot win', () => {
+    // $20 in the pot, villain bets $100, hero has only $10 left: hero can win $20 + $10.
+    const s = spotFromState(state(player(0, 10, 10, 0), player(1, 400, 110, 100), 120));
+    expect(s.toCall).toBe(10);
+    expect(s.pot).toBe(30);
+    expect(readSpot(s, 50).needed).toBeCloseTo(10 / 40, 10);
+  });
+});
+
 describe('preflopTier', () => {
   it('separates premium Omaha hands from junk', () => {
     expect(preflopTier(parseCards('AsAhKsKh'), 'plo')).toBe('premium');
@@ -93,6 +120,16 @@ describe('gradeDecision', () => {
     const v = gradeDecision(spot({ toCall: 0, aggressors: 0 }), { equity: 0.9, needed: 0, fair: 0.5 }, { type: 'check', amount: 0 });
     expect(v.grade).toBe('ok');
     expect(v.leak).toBe('missed-value');
+  });
+
+  it('grades an all-in for less than the bet as a call', () => {
+    const short = spot({ pot: 100, toCall: 40 });
+    const v = gradeDecision(short, { equity: 0.1, needed: 40 / 140, fair: 0.5 }, { type: 'allin', amount: 40 });
+    expect(v.grade).toBe('mistake');
+    expect(v.leak).toBe('loose');
+    expect(v.action).toBe('All-in $40');
+    // A real shove over the top is still treated as a raise.
+    expect(gradeDecision(short, { equity: 0.1, needed: 40 / 140, fair: 0.5 }, { type: 'allin', amount: 300 }).grade).toBe('ok');
   });
 
   it('grades preflop by starting-hand strength', () => {

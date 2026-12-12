@@ -107,4 +107,11 @@ test('the coach gives a live read without the coach API', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Check/ })).toBeEnabled();
   await page.getByTitle('Enable Coach').click();
   await expect(page.getByTestId('coach-live')).toContainText(/% equity/);
+
+  // The read must also arrive for the first decision of the next hand.
+  await checkDown(page);
+  await page.getByRole('button', { name: 'Deal Next Hand' }).click();
+  await expect(page.getByText('Hand #2')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Check|Fold)/ }).first()).toBeEnabled();
+  await expect(page.getByTestId('coach-live')).toContainText(/% equity/);
 });

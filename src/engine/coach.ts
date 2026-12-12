@@ -69,13 +69,18 @@ export function spotFromState(state: GameState): DecisionSpot {
       .filter(a => a.street === state.street && a.playerId !== hero.id && (a.type === 'bet' || a.type === 'raise' || a.type === 'allin'))
       .map(a => a.playerId),
   );
+  // A short stack can only win what it can match from each player, so price the
+  // call against that part of the pot and not against bets it cannot cover.
+  const toCall = Math.min(getAmountToCall(state), hero.chips);
+  const heroTotal = hero.totalBetThisHand + toCall;
+  const contestable = state.players.reduce((sum, p) => sum + Math.min(p.totalBetThisHand, heroTotal), 0);
   return {
     variant: state.variant,
     street: state.street,
     hero: hero.holeCards,
     board: state.board,
-    pot: state.pot,
-    toCall: Math.min(getAmountToCall(state), hero.chips),
+    pot: Math.min(state.pot, contestable),
+    toCall,
     opponents: others.length,
     aggressors: others.filter(p => aggressors.has(p.id)).length,
   };
@@ -209,6 +214,10 @@ export function gradeDecision(spot: DecisionSpot, read: SpotRead, action: { type
   const suggested = advise(spot, read).action;
   const base = { suggested, street: spot.street, action: describeAction(action.type, action.amount, spot.toCall), equity, needed, cost: 0 };
   const win = spot.pot + spot.toCall;
+  // Going all-in for no more than the bet is a call: it cannot make anyone fold.
+  if (action.type === 'allin' && spot.toCall > 0 && action.amount <= spot.toCall) {
+    action = { type: 'call', amount: action.amount };
+  }
   const aggressive = action.type === 'bet' || action.type === 'raise' || action.type === 'allin';
   const verdict = (grade: Grade, title: string, detail: string, leak?: LeakKind, cost = 0): Verdict =>
     ({ ...base, grade, title, detail, leak, cost: Math.max(0, Math.round(cost)) });
