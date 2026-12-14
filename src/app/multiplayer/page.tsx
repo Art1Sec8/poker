@@ -95,10 +95,13 @@ export default function MultiplayerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handNumber]);
   // Hands are dealt automatically, so keep the last review around to read later.
+  // Only when the review itself changes: on a new deal the old review is still in
+  // state for one render, and must not be relabelled with the new hand number.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (handNumber !== undefined && maths.review.length > 0) setLastReview({ hand: handNumber, review: maths.review });
-  }, [handNumber, maths.review]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maths.review]);
 
   function handleAction(type: ActionType, amount?: number) {
     if (mp.gameState && mp.isPlayerTurn) maths.record(mp.gameState, type, amount ?? 0);
