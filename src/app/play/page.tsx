@@ -54,6 +54,8 @@ export default function PlayPage() {
       bigBlind: blinds.big,
       buyIn,
       aiSeats,
+      // Seeded games are for tests: skip the pauses between AI actions.
+      paced: seed === null,
     });
     setIsSetup(false);
   }

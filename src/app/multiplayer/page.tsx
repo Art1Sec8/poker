@@ -9,6 +9,10 @@ import { GameVariantToggle } from '@/components/shared/GameVariantToggle';
 import { PokerTable } from '@/components/play/PokerTable';
 import { BettingControls } from '@/components/play/BettingControls';
 import { Icon } from '@/components/ui/Icon';
+import { useMathCoach } from '@/hooks/useMathCoach';
+import { ReviewList, reviewSummary } from '@/components/play/HandReview';
+import { ActionType } from '@/engine/types';
+import { Verdict } from '@/engine/coach';
 
 type Screen = 'lobby' | 'room' | 'playing';
 
@@ -28,6 +32,10 @@ export default function MultiplayerPage() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [showStandings, setShowStandings] = useState(false);
+  const [showCoach, setShowCoach] = useState(false);
+  // The coach grades your decisions privately; nobody else at the table sees it.
+  const maths = useMathCoach();
+  const [lastReview, setLastReview] = useState<{ hand: number; review: Verdict[] } | null>(null);
 
   // Remember the player's name, and prefill the room code from an invite
   // link (/multiplayer?room=CODE) so family can join with one tap.
@@ -67,6 +75,23 @@ export default function MultiplayerPage() {
         setTimeout(() => setCopied(false), 2000);
       }
     } catch { /* share sheet dismissed */ }
+  }
+
+  const handNumber = mp.gameState?.handNumber;
+  const handDone = mp.gameState?.isHandComplete;
+  useEffect(() => {
+    if (handNumber !== undefined && !handDone) maths.startHand(handNumber);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handNumber]);
+  // Hands are dealt automatically, so keep the last review around to read later.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (handNumber !== undefined && maths.review.length > 0) setLastReview({ hand: handNumber, review: maths.review });
+  }, [handNumber, maths.review]);
+
+  function handleAction(type: ActionType, amount?: number) {
+    if (mp.gameState && mp.isPlayerTurn) maths.record(mp.gameState, type, amount ?? 0);
+    mp.sendAction(type, amount);
   }
 
   // Auto-scroll chat
@@ -459,6 +484,12 @@ export default function MultiplayerPage() {
           </div>
         </div>
         <div className="flex gap-1.5">
+          <button onClick={() => setShowCoach(true)} aria-label="Coach review" className="relative w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
+            <Icon name="coach" size={18} />
+            {lastReview?.review.some(v => v.grade === 'mistake') && (
+              <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-crimson ring-2 ring-[#0a0d11]" />
+            )}
+          </button>
           <button onClick={() => setShowStandings(true)} aria-label="Standings" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
             <Icon name="stats" size={18} />
           </button>
@@ -552,7 +583,7 @@ export default function MultiplayerPage() {
           <BettingControls
             validActions={mp.validActions}
             pot={mp.gameState.pot}
-            onAction={mp.sendAction}
+            onAction={handleAction}
             disabled={!mp.isPlayerTurn}
           />
         </div>
@@ -595,6 +626,42 @@ export default function MultiplayerPage() {
                   Send
                 </button>
               </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Coach sheet: private review of your own decisions */}
+      <AnimatePresence>
+        {showCoach && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 25 }}
+            className="fixed bottom-0 left-0 right-0 z-50 rounded-t-3xl border-t border-white/12 bg-[#0d1116] shadow-[0_-20px_60px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)]"
+            data-testid="coach-sheet"
+          >
+            <div className="max-w-lg mx-auto p-4">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[11px] text-white/55 uppercase tracking-wider font-semibold">
+                  Coach {lastReview ? `· hand ${lastReview.hand}` : ''}
+                </span>
+                <button onClick={() => setShowCoach(false)} aria-label="Close coach" className="w-8 h-8 rounded-full bg-white/10 text-white/70 text-lg leading-none">&times;</button>
+              </div>
+              {lastReview ? (
+                <>
+                  <p className="mb-2 text-[11px] text-white/40">{reviewSummary(lastReview.review)}</p>
+                  <div className="max-h-[45vh] overflow-y-auto">
+                    <ReviewList key={lastReview.hand + '-' + lastReview.review.length} review={lastReview.review} />
+                  </div>
+                </>
+              ) : (
+                <p className="py-4 text-sm text-white/50">Play a hand and the coach reviews each decision you made.</p>
+              )}
+              <p className="mt-3 text-[11px] leading-relaxed text-white/40">
+                Only you can see this. Mistakes are saved to Drills under &ldquo;Fix my mistakes&rdquo;.
+              </p>
             </div>
           </motion.div>
         )}

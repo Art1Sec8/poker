@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActionRecord, ActionType, GameState, GameVariant, PlayerState,
 } from '@/engine/types';
-import { createNewHand, advanceStreet, isStreetComplete, isHandOver, getNextPlayerIndex, resolveShowdown } from '@/engine/game-state';
+import { createNewHand, getNextPlayerIndex } from '@/engine/game-state';
 import { applyAction, getValidActions } from '@/engine/betting';
 import { createAIPlayer, AIPlayer } from '@/engine/ai/ai-player';
+import { AI_ACTION_DELAY, STREET_DELAY, applyStep, nextStep, runAITurns } from '@/engine/ai/step';
 
 interface GameConfig {
   variant: GameVariant;
@@ -14,6 +15,8 @@ interface GameConfig {
   bigBlind: number;
   buyIn: number;
   aiSeats: { difficulty: 'fish' | 'regular' | 'shark' | 'random' }[];
+  /** Show AI actions one at a time with a short pause. On unless set to false. */
+  paced?: boolean;
 }
 
 interface SessionStats {
@@ -81,6 +84,16 @@ export function useGameState(): UseGameStateReturn {
   // Always points at the latest performAction so the timer can route an
   // auto-action through the exact same pipeline as a manual one.
   const performActionRef = useRef<(type: ActionType, amount?: number) => void>(() => {});
+  // AI pacing: whether it is on, which run is current, and the pending pause.
+  const pacedRef = useRef(true);
+  const runRef = useRef(0);
+  const pauseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+
+  useEffect(() => () => {
+    runRef.current++;
+    if (pauseRef.current) clearTimeout(pauseRef.current);
+  }, []);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -121,54 +134,10 @@ export function useGameState(): UseGameStateReturn {
     }, 1000);
   }, [clearTimer]);
 
-  const processAITurns = useCallback((gameState: GameState): GameState => {
-    let current = gameState;
-    let safetyCounter = 0;
-
-    while (!current.isHandComplete && safetyCounter < 50) {
-      safetyCounter++;
-
-      // Check if hand is over
-      if (isHandOver(current)) {
-        current = resolveShowdown(current);
-        break;
-      }
-
-      // Check if street is complete
-      if (isStreetComplete(current)) {
-        current = advanceStreet(current);
-        if (current.isHandComplete) break;
-        continue;
-      }
-
-      const currentPlayer = current.players[current.currentPlayerIndex];
-
-      // If it's a human's turn, stop processing
-      if (currentPlayer.isHuman) break;
-
-      // AI turn
-      const ai = aiPlayersRef.current.get(currentPlayer.id);
-      if (!ai) break;
-
-      const action = ai.decide(current, current.currentPlayerIndex);
-      try {
-        current = applyAction(current, action);
-      } catch {
-        // If AI action fails, try folding or checking
-        const fallback: ActionRecord = {
-          playerId: currentPlayer.id,
-          type: current.players.some(p => p.currentBet > currentPlayer.currentBet) ? 'fold' : 'check',
-          amount: 0, street: current.street, timestamp: Date.now(),
-        };
-        try { current = applyAction(current, fallback); } catch { break; }
-      }
-
-      // Advance to next player
-      current = { ...current, currentPlayerIndex: getNextPlayerIndex(current) };
-    }
-
-    return current;
-  }, []);
+  const processAITurns = useCallback(
+    (gameState: GameState): GameState => runAITurns(gameState, aiPlayersRef.current),
+    [],
+  );
 
   // Record a completed hand exactly once: push to history and compute the
   // human's net result from the chip snapshot taken at the start of the hand.
@@ -182,25 +151,61 @@ export function useGameState(): UseGameStateReturn {
     }
   }, []);
 
-  // Shared post-action pipeline: advance the turn, run AI turns, then either
-  // record the completed hand or (re)start the human timer. Used by both
-  // performAction and the timeout auto-action.
-  const commitState = useCallback((applied: GameState) => {
-    let newState = { ...applied, currentPlayerIndex: getNextPlayerIndex(applied) };
-    newState = processAITurns(newState);
-    stateRef.current = newState;
-    setState(newState);
-
-    if (newState.isHandComplete) {
-      finishHand(newState);
-    } else {
-      const currentPlayer = newState.players[newState.currentPlayerIndex];
-      if (currentPlayer.isHuman) startTimer();
+  // Hand over to the human, or record the finished hand.
+  const settle = useCallback((settled: GameState) => {
+    stateRef.current = settled;
+    setState(settled);
+    setAiBusy(false);
+    if (settled.isHandComplete) {
+      finishHand(settled);
+    } else if (settled.players[settled.currentPlayerIndex]?.isHuman) {
+      startTimer();
     }
-  }, [processAITurns, startTimer, finishHand]);
+  }, [startTimer, finishHand]);
+
+  // Play the AI turns that follow. Normally one at a time with a pause, so the
+  // table shows who did what; instantly when pacing is off (seeded test games).
+  const runTable = useCallback((from: GameState) => {
+    const run = ++runRef.current;
+    if (!pacedRef.current) {
+      settle(processAITurns(from));
+      return;
+    }
+    const ais = aiPlayersRef.current;
+    const advance = (current: GameState, afterAction: boolean) => {
+      // Cards that follow a human action are dealt at once; only AI moves are paced.
+      let now = current;
+      let kind = nextStep(now, ais);
+      while (!afterAction && (kind === 'street' || kind === 'showdown')) {
+        now = applyStep(now, kind, ais);
+        kind = nextStep(now, ais);
+      }
+      if (kind === 'wait') { settle(now); return; }
+      stateRef.current = now;
+      // While the table pauses before the next card nobody is "to act".
+      setState(kind === 'action' ? now : { ...now, currentPlayerIndex: -1 });
+      setAiBusy(true);
+      pauseRef.current = setTimeout(() => {
+        if (runRef.current !== run) return;
+        let next: GameState;
+        try { next = applyStep(now, kind, ais); } catch { settle(now); return; }
+        advance(next, kind === 'action');
+      }, kind === 'action' ? AI_ACTION_DELAY : STREET_DELAY);
+    };
+    advance(from, false);
+  }, [processAITurns, settle]);
+
+  // Shared post-action pipeline: advance the turn, then let the table play on.
+  // Used by both performAction and the timeout auto-action.
+  const commitState = useCallback((applied: GameState) => {
+    runTable({ ...applied, currentPlayerIndex: getNextPlayerIndex(applied) });
+  }, [runTable]);
 
   const startGame = useCallback((config: GameConfig) => {
     configRef.current = config;
+    pacedRef.current = config.paced !== false;
+    runRef.current++;
+    setAiBusy(false);
     aiPlayersRef.current.clear();
     dealerIndexRef.current = 0;
     handNumberRef.current = 0;
@@ -273,33 +278,23 @@ export function useGameState(): UseGameStateReturn {
     vpipThisHandRef.current = false;
     pfrThisHandRef.current = false;
 
-    let newState = createNewHand(
+    const newState = createNewHand(
       survivors, config.variant, config.smallBlind, config.bigBlind,
       dealerIndexRef.current, handNumberRef.current,
     );
 
-    // Process AI turns until it's human's turn
-    newState = processAITurns(newState);
-    stateRef.current = newState;
-    setState(newState);
-
     setSessionStats(prev => ({ ...prev, handsPlayed: prev.handsPlayed + 1 }));
 
-    // A hand can complete before the human ever acts (e.g. opponent folds
-    // preflop) — record it here so history/result/handsWon stay in sync.
-    if (newState.isHandComplete) {
-      finishHand(newState);
-    } else {
-      const currentPlayer = newState.players[newState.currentPlayerIndex];
-      if (currentPlayer.isHuman) startTimer();
-    }
-  }, [processAITurns, startTimer, clearTimer, finishHand]);
+    // Play AI turns until it's the human's turn. A hand can complete before the
+    // human ever acts (e.g. opponent folds preflop); settle() records it.
+    runTable(newState);
+  }, [runTable, clearTimer]);
 
   const performAction = useCallback((type: ActionType, amount: number = 0) => {
     const current = stateRef.current;
     if (!current || current.isHandComplete) return;
     const player = current.players[current.currentPlayerIndex];
-    if (!player.isHuman) return;
+    if (!player?.isHuman || nextStep(current, aiPlayersRef.current) !== 'wait') return;
 
     clearTimer();
 
@@ -347,7 +342,7 @@ export function useGameState(): UseGameStateReturn {
     performActionRef.current = performAction;
   }, [performAction]);
 
-  const isPlayerTurn = state !== null && !state.isHandComplete &&
+  const isPlayerTurn = state !== null && !aiBusy && !state.isHandComplete &&
     state.players[state.currentPlayerIndex]?.isHuman === true;
 
   const validActions = state && isPlayerTurn ? getValidActions(state) : [];

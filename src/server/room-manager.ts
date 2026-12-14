@@ -2,7 +2,8 @@ import { Server } from 'socket.io';
 import {
   ActionRecord, ActionType, GameState, GameVariant, PlayerState,
 } from '../engine/types';
-import { createNewHand, advanceStreet, isStreetComplete, isHandOver, resolveShowdown, getNextPlayerIndex } from '../engine/game-state';
+import { createNewHand, isHandOver, getNextPlayerIndex } from '../engine/game-state';
+import { AI_ACTION_DELAY, STREET_DELAY, applyStep, nextStep } from '../engine/ai/step';
 import { applyAction, getValidActions } from '../engine/betting';
 import { createAIPlayer, AIPlayer } from '../engine/ai/ai-player';
 import { sanitizeForPlayer } from '../engine/state-sanitizer';
@@ -54,6 +55,7 @@ export class ServerGameRoom {
   private aiNames: Map<number, string> = new Map();
   private turnTimer: NodeJS.Timeout | null = null;
   private autoDealTimer: NodeJS.Timeout | null = null;
+  private aiTimer: NodeJS.Timeout | null = null;
   private io: Server;
 
   constructor(id: string, config: RoomConfig, hostSocketId: string, io: Server) {
@@ -100,21 +102,19 @@ export class ServerGameRoom {
     const player = this.players.get(socketId);
     if (!player) return;
 
-    // If game is active, auto-fold this player
+    // If game is active, fold this player and let the hand carry on without them.
     if (this.gameState && !this.gameState.isHandComplete) {
-      const gamePlayer = this.gameState.players.find(p => p.id === player.seatIndex);
+      const state = this.gameState;
+      const gamePlayer = state.players.find(p => p.id === player.seatIndex);
       if (gamePlayer && gamePlayer.isActive) {
+        const wasTheirTurn = state.players[state.currentPlayerIndex]?.id === player.seatIndex;
         gamePlayer.isActive = false; // mark as folded
-        // Check if hand should end
-        if (isHandOver(this.gameState)) {
-          // Stop any running turn timer (it was a human's turn) so it doesn't
-          // keep emitting ghost countdown events during the showdown — matching
-          // the cleanup done in handleAction/startHand.
+        if (isHandOver(state) || wasTheirTurn) {
           this.clearTurnTimer();
-          this.gameState = resolveShowdown(this.gameState);
-          this.saveChipCounts();
-          this.broadcastGameState();
-          this.scheduleAutoDeal();
+          this.clearAITimer();
+          this.playOn(wasTheirTurn && !isHandOver(state)
+            ? { ...state, currentPlayerIndex: getNextPlayerIndex(state) }
+            : state);
         }
       }
     }
@@ -194,6 +194,7 @@ export class ServerGameRoom {
 
     this.clearTurnTimer();
     this.clearAutoDeal();
+    this.clearAITimer();
     this.handNumber++;
     this.dealerIndex = (this.dealerIndex + 1) % totalPlayers;
 
@@ -248,27 +249,16 @@ export class ServerGameRoom {
     const activePlayers = allPlayers.filter(p => p.chips > 0);
     if (activePlayers.length < 2) return { error: 'Not enough players with chips' };
 
-    let newState = createNewHand(
+    const newState = createNewHand(
       activePlayers, this.config.variant,
       this.config.smallBlind, this.config.bigBlind,
       this.dealerIndex % activePlayers.length, this.handNumber,
     );
 
-    // Process AI preflop turns
-    newState = this.processAITurns(newState);
-    this.gameState = newState;
-
     // Seats (and AI names) can change between hands; keep the standings current.
+    this.gameState = newState;
     this.io.to(this.id).emit('room-state', this.getRoomState());
-    this.broadcastGameState();
-    // A hand can resolve immediately (e.g. everyone but one folds during AI
-    // processing) — auto-deal the next one rather than stalling.
-    if (newState.isHandComplete) {
-      this.saveChipCounts();
-      this.scheduleAutoDeal();
-    } else {
-      this.startTurnTimerIfHuman();
-    }
+    this.playOn(newState);
 
     return {};
   }
@@ -277,6 +267,8 @@ export class ServerGameRoom {
     if (!this.gameState || this.gameState.isHandComplete) {
       return { error: 'No active hand' };
     }
+    // The table is mid-pause (an AI is about to act or a card is about to fall).
+    if (this.aiTimer) return { error: 'Not your turn' };
 
     const player = this.players.get(socketId);
     if (!player) return { error: 'Not in room' };
@@ -297,22 +289,8 @@ export class ServerGameRoom {
     };
 
     try {
-      let newState = applyAction(this.gameState, action);
-      newState = { ...newState, currentPlayerIndex: getNextPlayerIndex(newState) };
-      newState = this.processAITurns(newState);
-      this.gameState = newState;
-
-      if (newState.isHandComplete) {
-        this.saveChipCounts();
-      }
-
-      this.broadcastGameState();
-      if (newState.isHandComplete) {
-        this.scheduleAutoDeal();
-      } else {
-        this.startTurnTimerIfHuman();
-      }
-
+      const applied = applyAction(this.gameState, action);
+      this.playOn({ ...applied, currentPlayerIndex: getNextPlayerIndex(applied) });
       return {};
     } catch (e) {
       return { error: `Invalid action: ${(e as Error).message}` };
@@ -326,53 +304,61 @@ export class ServerGameRoom {
     this.io.to(this.id).emit('chat', msg);
   }
 
-  private processAITurns(gameState: GameState): GameState {
-    let current = gameState;
-    let safety = 0;
-
-    while (!current.isHandComplete && safety < 50) {
-      safety++;
-
-      if (isHandOver(current)) {
-        current = resolveShowdown(current);
-        break;
+  /**
+   * Carry the hand forward from `state` until a human must act or it ends.
+   * AI actions are shown one at a time with a pause, so everyone can follow
+   * who did what; cards that follow a human's action are dealt at once.
+   */
+  private playOn(state: GameState, afterAIAction = false): void {
+    let now = state;
+    let kind = nextStep(now, this.aiPlayers);
+    try {
+      while (!afterAIAction && (kind === 'street' || kind === 'showdown')) {
+        now = applyStep(now, kind, this.aiPlayers);
+        kind = nextStep(now, this.aiPlayers);
       }
+    } catch {
+      kind = 'wait';
+    }
+    this.gameState = now;
 
-      if (isStreetComplete(current)) {
-        current = advanceStreet(current);
-        if (current.isHandComplete) break;
-        continue;
-      }
-
-      const currentPlayer = current.players[current.currentPlayerIndex];
-      if (currentPlayer.isHuman) break;
-
-      const ai = this.aiPlayers.get(currentPlayer.id);
-      if (!ai) break;
-
-      const action = ai.decide(current, current.currentPlayerIndex);
-      try {
-        current = applyAction(current, action);
-      } catch {
-        const fallback: ActionRecord = {
-          playerId: currentPlayer.id,
-          type: current.players.some(p => p.currentBet > currentPlayer.currentBet) ? 'fold' : 'check',
-          amount: 0, street: current.street, timestamp: Date.now(),
-        };
-        try { current = applyAction(current, fallback); } catch { break; }
-      }
-
-      current = { ...current, currentPlayerIndex: getNextPlayerIndex(current) };
+    if (kind === 'wait') {
+      if (now.isHandComplete) this.saveChipCounts();
+      this.broadcastGameState();
+      if (now.isHandComplete) this.scheduleAutoDeal();
+      else this.startTurnTimerIfHuman();
+      return;
     }
 
-    return current;
+    // While the table pauses before the next card, nobody is "to act".
+    this.broadcastGameState(kind === 'action' ? undefined : -1);
+    const step = kind;
+    this.aiTimer = setTimeout(() => {
+      this.aiTimer = null;
+      if (!this.gameState || this.gameState.isHandComplete) return;
+      let next: GameState;
+      try {
+        next = applyStep(this.gameState, step, this.aiPlayers);
+      } catch {
+        return;
+      }
+      this.playOn(next, step === 'action');
+    }, kind === 'action' ? AI_ACTION_DELAY : STREET_DELAY);
   }
 
-  private broadcastGameState(): void {
+  private clearAITimer(): void {
+    if (this.aiTimer) {
+      clearTimeout(this.aiTimer);
+      this.aiTimer = null;
+    }
+  }
+
+  private broadcastGameState(toAct?: number): void {
     if (!this.gameState) return;
+    const shown = toAct === undefined ? this.gameState : { ...this.gameState, currentPlayerIndex: toAct };
 
     for (const rp of this.players.values()) {
-      const sanitized = sanitizeForPlayer(this.gameState, rp.seatIndex);
+      const sanitized = sanitizeForPlayer(shown, rp.seatIndex);
       this.io.to(rp.socketId).emit('game-state', sanitized);
     }
   }
@@ -486,6 +472,7 @@ export class ServerGameRoom {
   }
 
   destroy(): void {
+    this.clearAITimer();
     this.clearTurnTimer();
     this.clearAutoDeal();
   }

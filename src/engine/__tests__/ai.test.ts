@@ -122,3 +122,35 @@ describe('AI players', () => {
     });
   });
 });
+
+describe('stepwise AI play', () => {
+  it('reaches the same result one step at a time as all at once', async () => {
+    const { nextStep, applyStep, runAITurns } = await import('../ai/step');
+    const { createNewHand } = await import('../game-state');
+    const { createAIPlayer } = await import('../ai/ai-player');
+    const { seedRandom } = await import('../rng');
+    const deal = () => {
+      seedRandom(11);
+      const ais = new Map([1, 2, 3].map(id => [id, createAIPlayer('shark')] as const));
+      const players = [1, 2, 3].map(id => ({ id, name: `AI ${id}`, chips: 1000, isHuman: false, isSittingOut: false }));
+      return { ais, state: createNewHand(players, 'plo', 5, 10, 0, 1) };
+    };
+
+    const a = deal();
+    const whole = runAITurns(a.state, a.ais);
+
+    const b = deal();
+    let stepped = b.state;
+    let steps = 0;
+    for (let kind = nextStep(stepped, b.ais); kind !== 'wait'; kind = nextStep(stepped, b.ais)) {
+      stepped = applyStep(stepped, kind, b.ais);
+      steps++;
+    }
+    seedRandom(null);
+
+    expect(whole.isHandComplete).toBe(true);
+    expect(steps).toBeGreaterThan(1);
+    expect(stepped.board).toEqual(whole.board);
+    expect(stepped.players.map(p => p.chips)).toEqual(whole.players.map(p => p.chips));
+  });
+});
