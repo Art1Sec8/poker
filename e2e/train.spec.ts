@@ -65,3 +65,19 @@ test('history shows results over time', async ({ page }) => {
   await expect(card).toContainText('30 hands');
   await expect(card).toContainText('+40 bb');
 });
+
+test('home shows what to pick up: mistakes to fix and the win rate', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('poker-results', JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ t: i, net: 20, bb: 10, variant: 'plo' }))));
+    localStorage.setItem('poker-mistakes', JSON.stringify([{
+      id: 'm', time: 1, suggested: 'fold', action: 'Call $100', title: 't', detail: 'd',
+      spot: { variant: 'plo', street: 'river', hero: [48, 44, 1, 5], board: [51, 38, 26, 13, 2], pot: 200, toCall: 100, opponents: 1, aggressors: 1 },
+    }]));
+  });
+  await page.goto('/');
+  const strip = page.getByTestId('home-progress');
+  await expect(strip).toContainText('Mistake to fix');
+  await expect(strip).toContainText('+200.0');
+  await strip.getByRole('link', { name: /Mistake to fix/ }).click();
+  await expect(page.getByTestId('drill-prompt')).toContainText('From your own hands');
+});
