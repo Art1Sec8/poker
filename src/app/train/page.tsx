@@ -7,14 +7,17 @@ import { ChipStack } from '@/components/play/Chips';
 import { LeakReport } from '@/components/play/HandReview';
 import { LeakTotals } from '@/engine/coach';
 import { loadLeaks } from '@/lib/leaks';
+import { track } from '@/lib/usage';
+import { SavedMistake, loadMistakes, mistakeDrill, requeueMistake, resolveMistake } from '@/lib/mistakes';
 import {
   DRILL_KINDS, Drill, DrillKind, DrillStats, emptyDrillStats, generateDrill, pickDrillKind, weakestDrill,
 } from '@/engine/drills';
 
-type Mode = DrillKind | 'mixed';
+type Mode = DrillKind | 'mixed' | 'review';
 
 const DRILL_INFO: Record<DrillKind, { name: string; teaches: string }> = {
   nuts: { name: 'Nuts', teaches: 'Know when your hand can still be beaten' },
+  outs: { name: 'Outs', teaches: 'Count only the cards that give you the nuts' },
   equity: { name: 'Equity', teaches: 'Judge who is really ahead on the flop' },
   price: { name: 'Price', teaches: 'Count outs and compare them to the bet' },
   preflop: { name: 'Preflop', teaches: 'Tell good starting hands from pretty ones' },
@@ -73,9 +76,14 @@ export default function TrainPage() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [choice, setChoice] = useState<number | null>(null);
   const [leaks, setLeaks] = useState<LeakTotals | null>(null);
-  const { drill, deal } = useDrillDealer();
+  const { drill: dealt, deal } = useDrillDealer();
+  const [mistakes, setMistakes] = useState<SavedMistake[]>([]);
+  // In review mode the "drill" is the oldest unfixed mistake from real hands.
+  const current = mode === 'review' ? mistakes[0] ?? null : null;
+  const drill = mode === 'review' ? (current ? mistakeDrill(current) : null) : dealt;
   const progressRef = useRef<Progress | null>(null);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
+  const pendingRef = useRef<{ id: string; right: boolean } | null>(null);
 
   // The explanation opens below the answers; bring it into view on small screens.
   useEffect(() => {
@@ -83,8 +91,13 @@ export default function TrainPage() {
   }, [choice]);
 
   const next = useCallback((m: Mode) => {
+    const pending = pendingRef.current;
+    pendingRef.current = null;
+    if (pending) (pending.right ? resolveMistake : requeueMistake)(pending.id);
     setChoice(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    setMistakes(loadMistakes());
+    if (m === 'review') return;
     deal(m === 'mixed' ? pickDrillKind(progressRef.current?.stats ?? emptyDrillStats()) : m);
   }, [deal]);
 
@@ -95,7 +108,12 @@ export default function TrainPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setProgress(loaded);
     setLeaks(loadLeaks());
-    next('mixed');
+    const saved = loadMistakes();
+    setMistakes(saved);
+    // /train?mode=review opens straight on the player's own mistakes.
+    const wantsReview = new URLSearchParams(window.location.search).get('mode') === 'review' && saved.length > 0;
+    if (wantsReview) setMode('review');
+    next(wantsReview ? 'review' : 'mixed');
   }, [next]);
 
   function changeMode(m: Mode) {
@@ -107,6 +125,12 @@ export default function TrainPage() {
     if (!drill || choice !== null || !progress) return;
     setChoice(index);
     const right = index === drill.answer;
+    track('event', `drill:${drill.kind}:${right ? 'right' : 'wrong'}`);
+    if (drill.kind === 'review') {
+      // Fixed spots leave the queue when the player moves on; missed ones come round again.
+      pendingRef.current = current ? { id: current.id, right } : null;
+      return;
+    }
     const prev = progress.stats[drill.kind];
     const streak = right ? progress.streak + 1 : 0;
     const updated: Progress = {
@@ -125,6 +149,7 @@ export default function TrainPage() {
   const correct = DRILL_KINDS.reduce((n, k) => n + stats[k].correct, 0);
   const right = drill !== null && choice === drill.answer;
   const twoHands = drill?.kind === 'preflop';
+  const drillName = drill ? (drill.kind === 'review' ? 'Your hand history' : DRILL_INFO[drill.kind].name) : '';
 
   return (
     <main className="min-h-screen pb-28 pt-6">
@@ -143,8 +168,8 @@ export default function TrainPage() {
         </div>
 
         {/* Drill picker with per-skill accuracy */}
-        <div className="mt-3 grid grid-cols-5 gap-1.5">
-          {(['mixed', ...DRILL_KINDS] as Mode[]).map(m => {
+        <div className="mt-3 grid grid-cols-6 gap-1">
+          {(['mixed', ...DRILL_KINDS] as (DrillKind | 'mixed')[]).map(m => {
             const s = m === 'mixed' ? null : stats[m];
             const active = mode === m;
             return (
@@ -174,23 +199,50 @@ export default function TrainPage() {
         <p className="mt-2 text-xs text-white/40">
           {mode === 'mixed'
             ? 'Mixed practice deals more of whatever you miss most.'
-            : DRILL_INFO[mode].teaches + '.'}
+            : mode === 'review'
+              ? 'Spots you got wrong at the table. Get one right and it leaves the list.'
+              : DRILL_INFO[mode].teaches + '.'}
         </p>
+
+        {/* Replay the player's own mistakes */}
+        {(mistakes.length > 0 || mode === 'review') && (
+          <button
+            onClick={() => changeMode(mode === 'review' ? 'mixed' : 'review')}
+            aria-pressed={mode === 'review'}
+            data-testid="review-mode"
+            className={`mt-2 flex w-full items-center justify-between rounded-[10px] border px-3 py-2 text-left transition-all ${
+              mode === 'review'
+                ? 'bg-accent/12 border-accent/60 text-accent shadow-[0_0_16px_-6px_var(--accent)]'
+                : 'border-crimson/40 bg-crimson/[0.07] text-white/80'
+            }`}
+          >
+            <span className="text-xs font-semibold">Fix my mistakes</span>
+            <span className="text-[11px] font-mono text-white/50">
+              {mistakes.length} spot{mistakes.length === 1 ? '' : 's'} from your hands {mode === 'review' ? '· back to drills' : '→'}
+            </span>
+          </button>
+        )}
 
         {/* The spot */}
         <div className="mt-3 glass rounded-[14px] p-3.5 min-h-[300px]" data-testid="drill-card">
           {!drill ? (
-            <div className="flex h-[268px] items-center justify-center text-sm text-white/40">Dealing…</div>
+            <div className="flex h-[268px] items-center justify-center px-6 text-center text-sm text-white/40">
+              {mode === 'review' ? 'All fixed. Play more hands against the AI and new spots will show up here.' : 'Dealing…'}
+            </div>
           ) : (
             <motion.div key={drill.hero.join('-') + drill.board.join('-')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">{DRILL_INFO[drill.kind].name}</span>
-                {drill.pot !== undefined && drill.bet !== undefined && (
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">{drillName}</span>
+                {drill.pot !== undefined && (
                   <span className="flex items-center gap-2 text-xs text-white/60">
                     <ChipStack amount={drill.pot} bigBlind={2} size={16} />
                     Pot <span className="font-mono font-semibold text-white">${drill.pot}</span>
-                    <span className="text-white/25">·</span>
-                    Bet <span className="font-mono font-semibold text-accent">${drill.bet}</span>
+                    {drill.bet !== undefined && (
+                      <>
+                        <span className="text-white/25">·</span>
+                        {drill.kind === 'review' ? 'To call' : 'Bet'} <span className="font-mono font-semibold text-accent">${drill.bet}</span>
+                      </>
+                    )}
                   </span>
                 )}
               </div>

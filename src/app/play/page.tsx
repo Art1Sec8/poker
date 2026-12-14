@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '@/context/GameContext';
 import { useUI } from '@/context/UIContext';
@@ -9,6 +9,15 @@ import { useCoach } from '@/hooks/useCoach';
 import { useMathCoach } from '@/hooks/useMathCoach';
 import { ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { seedRandom } from '@/engine/rng';
+import { recordResult } from '@/lib/results';
+import { track } from '@/lib/usage';
+import Link from 'next/link';
+import { loadLeaks } from '@/lib/leaks';
+import { loadMistakes } from '@/lib/mistakes';
+import { loadAvatar, saveAvatar } from '@/lib/avatars';
+import { AvatarPicker, SoundSwitch } from '@/components/ui/PlayerAvatar';
+import { setSoundEnabled, soundEnabled } from '@/lib/sound';
+import { useTableFeedback } from '@/hooks/useTableFeedback';
 import { GameVariantToggle } from '@/components/shared/GameVariantToggle';
 import { StakesSelector } from '@/components/shared/StakesSelector';
 import { PokerTable } from '@/components/play/PokerTable';
@@ -34,12 +43,37 @@ export default function PlayPage() {
     return () => setImmersive(false);
   }, [isSetup, setImmersive]);
   const [numAI, setNumAI] = useState(2);
-  const [aiDifficulty, setAIDifficulty] = useState<AIDifficulty>('regular');
+  const [aiDifficulty, setAIDifficulty] = useState<AIDifficulty>('shark');
   const [blinds, setBlinds] = useState({ small: 5, big: 10 });
   const [buyIn, setBuyIn] = useState(1000);
   const [showStats, setShowStats] = useState(false);
+  const [avatar, setAvatar] = useState(1);
+  const [sound, setSound] = useState(false);
+  // Saved on this device, so only known after mount.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setAvatar(loadAvatar()); setSound(soundEnabled()); }, []);
+  useTableFeedback(isSetup ? null : game.state, 0, game.isPlayerTurn);
+
+  // What this sitting looked like, shown when the player gets up from the table.
+  const session = useRef({ netBb: 0, hands: 0, decisions: 0, mistakes: 0 });
+  const [summary, setSummary] = useState<{ hands: number; netBb: number; decisions: number; mistakes: number; toFix: number } | null>(null);
+
+  function endSession() {
+    const s = session.current;
+    if (s.hands === 0) { setIsSetup(true); return; }
+    const leaks = loadLeaks();
+    setSummary({
+      hands: s.hands,
+      netBb: s.netBb,
+      decisions: leaks.decisions - s.decisions,
+      mistakes: leaks.mistakes - s.mistakes,
+      toFix: loadMistakes().length,
+    });
+  }
 
   function handleStartGame() {
+    const leaks = loadLeaks();
+    session.current = { netBb: 0, hands: 0, decisions: leaks.decisions, mistakes: leaks.mistakes };
     // ?seed=<int> makes the deck and AI deterministic for this tab, so a game
     // replays identically. Used by the end-to-end tests. Solo play only: the
     // multiplayer server never seeds its RNG.
@@ -53,6 +87,9 @@ export default function PlayPage() {
       bigBlind: blinds.big,
       buyIn,
       aiSeats,
+      // Seeded games are for tests: skip the pauses between AI actions.
+      paced: seed === null,
+      avatar,
     });
     setIsSetup(false);
   }
@@ -108,6 +145,18 @@ export default function PlayPage() {
       } catch { /* ignore storage errors */ }
     }
   }, [game.state?.isHandComplete, game.handHistory.length]);
+
+  // Keep a long-run record of results for the progress graph.
+  const recordedHand = useRef<number | null>(null);
+  useEffect(() => {
+    if (!game.state?.isHandComplete) { recordedHand.current = null; return; }
+    if (game.handResult === null || recordedHand.current === game.state.handNumber) return;
+    recordedHand.current = game.state.handNumber;
+    track('event', 'solo-hand');
+    session.current.hands++;
+    session.current.netBb += game.handResult / game.state.bigBlind;
+    recordResult({ t: Date.now(), net: game.handResult, bb: game.state.bigBlind, variant: game.state.variant });
+  }, [game.state?.isHandComplete, game.state?.handNumber, game.handResult]);
 
   // Verdicts can land just after the hand is saved; keep the saved copy current.
   useEffect(() => {
@@ -226,6 +275,17 @@ export default function PlayPage() {
               </div>
             </div>
 
+            {/* Avatar */}
+            <div className="glass rounded-[14px] p-4">
+              <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
+                Your avatar
+              </label>
+              <AvatarPicker value={avatar} onChange={a => { setAvatar(a); saveAvatar(a); }} />
+              <div className="mt-4 border-t border-white/[0.07] pt-3.5">
+                <SoundSwitch on={sound} onChange={on => { setSound(on); setSoundEnabled(on); }} />
+              </div>
+            </div>
+
             {/* Start button */}
             <motion.button
               whileHover={{ scale: 1.02 }}
@@ -273,7 +333,7 @@ export default function PlayPage() {
           {game.state.variant === 'plo' ? 'Pot-Limit Omaha' : 'No-Limit Hold’em'} &middot; {game.state.smallBlind}/{game.state.bigBlind}
         </div>
         <button
-          onClick={() => setIsSetup(true)}
+          onClick={endSession}
           className="absolute right-14 top-1/2 -translate-y-1/2 h-8 px-3 rounded-full bg-white/10 text-[11px] font-semibold text-white/70"
         >
           Exit
@@ -315,10 +375,10 @@ export default function PlayPage() {
                   : 'You are out of chips.'}
               </p>
               <button
-                onClick={() => setIsSetup(true)}
+                onClick={endSession}
                 className="w-full py-3 rounded-xl font-bold text-sm btn-primary hover:shadow-lg hover:shadow-accent/20 transition-all"
               >
-                New Game
+                See how it went
               </button>
             </div>
           </motion.div>
@@ -388,6 +448,54 @@ export default function PlayPage() {
         )}
       </AnimatePresence>
 
+      {/* Session summary */}
+      <AnimatePresence>
+        {summary && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center"
+          >
+            <motion.div
+              initial={{ y: 40 }}
+              animate={{ y: 0 }}
+              className="w-full max-w-md rounded-t-3xl border-t border-white/12 bg-[#0d1116] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl sm:border"
+              data-testid="session-summary"
+            >
+              <p className="text-[10px] font-medium uppercase tracking-[0.32em] text-accent">Session</p>
+              <p className={`mt-2 font-display text-[44px] font-semibold leading-none ${summary.netBb > 0 ? 'text-win' : summary.netBb < 0 ? 'text-[#ff9aab]' : 'text-white'}`}>
+                {summary.netBb > 0 ? '+' : summary.netBb < 0 ? '\u2212' : ''}{Math.abs(summary.netBb).toFixed(1)}
+                <span className="ml-2 text-base font-medium text-white/45">big blinds</span>
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <SummaryStat label="Hands" value={`${summary.hands}`} />
+                <SummaryStat label="Decisions" value={`${summary.decisions}`} />
+                <SummaryStat label="Mistakes" value={`${summary.mistakes}`} tone={summary.mistakes > 0 ? 'bad' : 'good'} />
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-white/50">
+                {summary.mistakes === 0
+                  ? 'The coach found no mistakes this session. Results swing with the cards; clean decisions are what lasts.'
+                  : `The coach flagged ${summary.mistakes} decision${summary.mistakes === 1 ? '' : 's'}. Replaying them is the fastest way to stop repeating them.`}
+              </p>
+              {summary.toFix > 0 && (
+                <Link href="/train?mode=review" className="mt-4 flex h-12 w-full items-center justify-center rounded-[14px] font-display text-base font-bold btn-primary">
+                  Fix {summary.toFix} mistake{summary.toFix === 1 ? '' : 's'}
+                </Link>
+              )}
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button onClick={() => setSummary(null)} className="h-11 rounded-[14px] text-sm font-semibold btn-glass">
+                  {game.isGameOver ? 'Close' : 'Keep playing'}
+                </button>
+                <button onClick={() => { setSummary(null); setIsSetup(true); }} className="h-11 rounded-[14px] text-sm font-semibold btn-glass">
+                  New game
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Betting controls */}
       {!game.state.isHandComplete && (
         <div className="px-4">
@@ -400,5 +508,14 @@ export default function PlayPage() {
         </div>
       )}
     </main>
+  );
+}
+
+function SummaryStat({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' }) {
+  return (
+    <div className="rounded-xl bg-white/[0.04] py-2.5">
+      <p className={`font-mono text-lg font-semibold leading-none ${tone === 'bad' ? 'text-[#ff9aab]' : tone === 'good' ? 'text-win' : 'text-white'}`}>{value}</p>
+      <p className="mt-1.5 text-[8px] font-semibold uppercase tracking-widest text-white/40">{label}</p>
+    </div>
   );
 }

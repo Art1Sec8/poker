@@ -9,6 +9,7 @@ const routes = [
   { path: '/multiplayer', heading: /multiplayer/i },
   { path: '/equity', heading: 'Equity Calculator' },
   { path: '/history', heading: /history/i },
+  { path: '/stats', heading: /usage/i },
 ];
 
 for (const { path, heading } of routes) {

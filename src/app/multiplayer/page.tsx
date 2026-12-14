@@ -9,6 +9,15 @@ import { GameVariantToggle } from '@/components/shared/GameVariantToggle';
 import { PokerTable } from '@/components/play/PokerTable';
 import { BettingControls } from '@/components/play/BettingControls';
 import { Icon } from '@/components/ui/Icon';
+import { useMathCoach } from '@/hooks/useMathCoach';
+import { ReviewList, reviewSummary } from '@/components/play/HandReview';
+import { ActionType } from '@/engine/types';
+import { Verdict } from '@/engine/coach';
+import { track } from '@/lib/usage';
+import { loadAvatar, saveAvatar } from '@/lib/avatars';
+import { AvatarPicker, PlayerAvatar, SoundSwitch } from '@/components/ui/PlayerAvatar';
+import { setSoundEnabled, soundEnabled } from '@/lib/sound';
+import { useTableFeedback } from '@/hooks/useTableFeedback';
 
 type Screen = 'lobby' | 'room' | 'playing';
 
@@ -27,6 +36,14 @@ export default function MultiplayerPage() {
   const [buyIn, setBuyIn] = useState(1000);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
+  const [showStandings, setShowStandings] = useState(false);
+  const [showCoach, setShowCoach] = useState(false);
+  const [avatar, setAvatar] = useState(1);
+  const [sound, setSound] = useState(false);
+  useTableFeedback(mp.gameState, mp.mySeatIndex ?? undefined, mp.isPlayerTurn);
+  // The coach grades your decisions privately; nobody else at the table sees it.
+  const maths = useMathCoach();
+  const [lastReview, setLastReview] = useState<{ hand: number; review: Verdict[] } | null>(null);
 
   // Remember the player's name, and prefill the room code from an invite
   // link (/multiplayer?room=CODE) so family can join with one tap.
@@ -36,10 +53,21 @@ export default function MultiplayerPage() {
       // Read after mount so the server-rendered markup still matches.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setPlayerName(saved);
+      setAvatar(loadAvatar());
+      setSound(soundEnabled());
     } catch { /* storage unavailable */ }
     const room = new URLSearchParams(window.location.search).get('room');
     if (room) setJoinCode(room.toUpperCase().slice(0, 6));
+    // Still seated at a table from before a reload? Go straight back to it.
+    mp.resume();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The table closed (or our seat expired) while we were away.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!mp.roomState && screen !== 'lobby') setScreen('lobby');
+  }, [mp.roomState, screen]);
 
   function rememberName() {
     try { localStorage.setItem('poker-player-name', playerName.trim()); } catch { /* ignore */ }
@@ -57,6 +85,27 @@ export default function MultiplayerPage() {
         setTimeout(() => setCopied(false), 2000);
       }
     } catch { /* share sheet dismissed */ }
+  }
+
+  const handNumber = mp.gameState?.handNumber;
+  const handDone = mp.gameState?.isHandComplete;
+  useEffect(() => {
+    if (handNumber !== undefined && !handDone) maths.startHand(handNumber);
+    if (handNumber !== undefined) track('event', 'family-hand');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handNumber]);
+  // Hands are dealt automatically, so keep the last review around to read later.
+  // Only when the review itself changes: on a new deal the old review is still in
+  // state for one render, and must not be relabelled with the new hand number.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (handNumber !== undefined && maths.review.length > 0) setLastReview({ hand: handNumber, review: maths.review });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maths.review]);
+
+  function handleAction(type: ActionType, amount?: number) {
+    if (mp.gameState && mp.isPlayerTurn) maths.record(mp.gameState, type, amount ?? 0);
+    mp.sendAction(type, amount);
   }
 
   // Auto-scroll chat
@@ -91,13 +140,13 @@ export default function MultiplayerPage() {
       maxPlayers: 6,
       aiCount,
       aiDifficulty,
-    }, playerName.trim());
+    }, playerName.trim(), avatar);
   }
 
   function handleJoinRoom() {
     if (!playerName.trim() || !joinCode.trim()) return;
     rememberName();
-    mp.joinRoom(joinCode.trim(), playerName.trim());
+    mp.joinRoom(joinCode.trim(), playerName.trim(), avatar);
   }
 
   function handleLeave() {
@@ -150,6 +199,13 @@ export default function MultiplayerPage() {
               placeholder="Enter your name..."
               className="w-full h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3.5 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-accent"
             />
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mt-4 mb-3 block">
+              Your Avatar
+            </label>
+            <AvatarPicker value={avatar} onChange={a => { setAvatar(a); saveAvatar(a); }} />
+            <div className="mt-4 border-t border-white/[0.07] pt-3.5">
+              <SoundSwitch on={sound} onChange={on => { setSound(on); setSoundEnabled(on); }} />
+            </div>
           </div>
 
           {/* Create Room */}
@@ -335,14 +391,12 @@ export default function MultiplayerPage() {
               {mp.roomState.players.map(p => (
                 <div key={p.seatIndex} className="flex items-center justify-between py-2 px-2.5 rounded-xl bg-[#0a0d11]/70">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-[radial-gradient(circle_at_30%_25%,#3a444f,#151a20_70%)] ring-1 ring-accent/70 flex items-center justify-center text-sm font-display font-semibold text-accent">
-                      {p.name.charAt(0)}
-                    </div>
+                    <PlayerAvatar avatar={p.avatar} name={p.name} size={32} />
                     <span className="text-sm font-semibold text-white">{p.name}</span>
                     {p.isHost && <span className="text-[9px] font-bold text-[#02130f] bg-accent px-1.5 py-0.5 rounded-full uppercase tracking-wider">Host</span>}
                   </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${p.isReady ? 'text-win' : 'text-white/40'}`}>
-                    {p.isReady ? 'Ready' : 'Not Ready'}
+                  <span className={`text-[10px] font-bold uppercase tracking-wider ${!p.connected ? 'text-[#ff9aab]' : p.isReady ? 'text-win' : 'text-white/40'}`}>
+                    {!p.connected ? 'Away' : p.isReady ? 'Ready' : 'Not Ready'}
                   </span>
                 </div>
               ))}
@@ -420,6 +474,11 @@ export default function MultiplayerPage() {
   }
 
   // ========== PLAYING ==========
+  const standings = mp.roomState?.standings ?? [];
+  const mine = standings.find(s => !s.isAI && s.seatIndex === mp.mySeatIndex);
+  const inHand = !!mp.gameState?.players.some(p => p.id === mp.mySeatIndex);
+  const canRebuy = !!mine && mine.chips === 0 && (!inHand || !!mp.gameState?.isHandComplete);
+
   if (!mp.gameState) {
     return (
       <main className="min-h-screen flex items-center justify-center">
@@ -443,9 +502,20 @@ export default function MultiplayerPage() {
             {mp.gameState.variant === 'plo' ? 'Omaha' : 'Hold’em'} &middot; Room <span className="font-mono">{mp.roomState?.id}</span>
           </div>
         </div>
-        <button onClick={() => setShowChat(!showChat)} aria-label="Chat" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
-          <Icon name="chat" size={18} />
-        </button>
+        <div className="flex gap-1.5">
+          <button onClick={() => setShowCoach(true)} aria-label="Coach review" className="relative w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
+            <Icon name="coach" size={18} />
+            {lastReview?.review.some(v => v.grade === 'mistake') && (
+              <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-crimson ring-2 ring-[#0a0d11]" />
+            )}
+          </button>
+          <button onClick={() => setShowStandings(true)} aria-label="Standings" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
+            <Icon name="stats" size={18} />
+          </button>
+          <button onClick={() => setShowChat(!showChat)} aria-label="Chat" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
+            <Icon name="chat" size={18} />
+          </button>
+        </div>
       </div>
 
       {/* Connection indicator */}
@@ -460,7 +530,8 @@ export default function MultiplayerPage() {
         <PokerTable
           state={mp.gameState}
           heroId={mp.mySeatIndex ?? undefined}
-          timerSeconds={mp.turnTimer?.seconds ?? 30}
+          timerSeconds={mp.turnTimer?.seconds ?? 45}
+          timerTotal={45}
           isTimerRunning={mp.turnTimer !== null && !mp.gameState.isHandComplete}
         />
       </div>
@@ -512,13 +583,26 @@ export default function MultiplayerPage() {
         )}
       </AnimatePresence>
 
+      {/* Out of chips: buy back in */}
+      {canRebuy && (
+        <div className="px-4 mb-2">
+          <div className="glass rounded-[14px] p-3.5 text-center" data-testid="rebuy-panel">
+            <p className="font-display text-[15px] font-bold text-white mb-0.5">You&rsquo;re out of chips</p>
+            <p className="text-xs text-white/55 mb-2.5">Buy back in and you&rsquo;re dealt into the next hand.</p>
+            <button onClick={mp.rebuy} className="w-full h-12 rounded-[14px] font-display font-bold text-base btn-primary">
+              Rebuy ${mp.roomState?.config.buyIn}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Betting controls */}
-      {!mp.gameState.isHandComplete && (
+      {!mp.gameState.isHandComplete && !canRebuy && (
         <div className="px-4">
           <BettingControls
             validActions={mp.validActions}
             pot={mp.gameState.pot}
-            onAction={mp.sendAction}
+            onAction={handleAction}
             disabled={!mp.isPlayerTurn}
           />
         </div>
@@ -532,7 +616,7 @@ export default function MultiplayerPage() {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 25 }}
-            className="fixed bottom-0 left-0 right-0 z-50 glass rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
+            className="fixed bottom-0 left-0 right-0 z-50 rounded-t-3xl border-t border-white/12 bg-[#0d1116] shadow-[0_-20px_60px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)]"
           >
             <div className="max-w-lg mx-auto p-4">
               <div className="flex items-center justify-between mb-2">
@@ -561,6 +645,85 @@ export default function MultiplayerPage() {
                   Send
                 </button>
               </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Coach sheet: private review of your own decisions */}
+      <AnimatePresence>
+        {showCoach && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 25 }}
+            className="fixed bottom-0 left-0 right-0 z-50 rounded-t-3xl border-t border-white/12 bg-[#0d1116] shadow-[0_-20px_60px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)]"
+            data-testid="coach-sheet"
+          >
+            <div className="max-w-lg mx-auto p-4">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[11px] text-white/55 uppercase tracking-wider font-semibold">
+                  Coach {lastReview ? `· hand ${lastReview.hand}` : ''}
+                </span>
+                <button onClick={() => setShowCoach(false)} aria-label="Close coach" className="w-8 h-8 rounded-full bg-white/10 text-white/70 text-lg leading-none">&times;</button>
+              </div>
+              {lastReview ? (
+                <>
+                  <p className="mb-2 text-[11px] text-white/40">{reviewSummary(lastReview.review)}</p>
+                  <div className="max-h-[45vh] overflow-y-auto">
+                    <ReviewList key={lastReview.hand + '-' + lastReview.review.length} review={lastReview.review} />
+                  </div>
+                </>
+              ) : (
+                <p className="py-4 text-sm text-white/50">Play a hand and the coach reviews each decision you made.</p>
+              )}
+              <p className="mt-3 text-[11px] leading-relaxed text-white/40">
+                Only you can see this. Mistakes are saved to Drills under &ldquo;Fix my mistakes&rdquo;.
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Standings sheet */}
+      <AnimatePresence>
+        {showStandings && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 25 }}
+            className="fixed bottom-0 left-0 right-0 z-50 rounded-t-3xl border-t border-white/12 bg-[#0d1116] shadow-[0_-20px_60px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)]"
+            data-testid="standings"
+          >
+            <div className="max-w-lg mx-auto p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] text-white/55 uppercase tracking-wider font-semibold">Standings &middot; hand {mp.gameState.handNumber}</span>
+                <button onClick={() => setShowStandings(false)} aria-label="Close standings" className="w-8 h-8 rounded-full bg-white/10 text-white/70 text-lg leading-none">&times;</button>
+              </div>
+              <div className="space-y-1.5 max-h-[50vh] overflow-y-auto">
+                {standings.map((s, i) => (
+                  <div key={s.seatIndex} className={`flex items-center gap-3 rounded-xl px-3 py-2 ${!s.isAI && s.seatIndex === mp.mySeatIndex ? 'bg-accent/10 ring-1 ring-accent/40' : 'bg-[#0a0d11]/70'}`}>
+                    <span className="w-5 text-center font-display text-sm font-bold text-white/45">{i + 1}</span>
+                    <PlayerAvatar avatar={s.avatar} name={s.name} size={32} />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-white truncate">
+                        {s.name}
+                        {s.isAI && <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-white/40">AI</span>}
+                        {!s.connected && <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-[#ff9aab]">Away</span>}
+                      </div>
+                      <div className="text-[11px] text-white/45">
+                        ${s.chips} &middot; {s.buyIns} buy-in{s.buyIns > 1 ? 's' : ''}
+                      </div>
+                    </div>
+                    <span className={`font-display text-[15px] font-bold ${s.net > 0 ? 'text-win' : s.net < 0 ? 'text-[#ff9aab]' : 'text-white/60'}`}>
+                      {s.net > 0 ? '+' : s.net < 0 ? '\u2212' : ''}${Math.abs(s.net)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-white/40 text-center">Updated after each hand.</p>
             </div>
           </motion.div>
         )}

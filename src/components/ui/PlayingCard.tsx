@@ -92,13 +92,17 @@ export function PlayingCard({
       style={{ ...box, color: SUIT_VARS[suit], filter: dimmed ? 'brightness(0.55) saturate(0.6)' : undefined }}
     >
       <div
-        className="absolute left-0 top-0 flex flex-col items-center font-display font-bold"
-        style={{ fontSize: d.rank, lineHeight: 0.95, padding: `${d.h * 0.06}px ${d.w * 0.09}px`, letterSpacing: label === '10' ? '-0.08em' : undefined }}
+        className="absolute left-0 top-0 flex flex-col items-center font-display font-semibold"
+        style={{ fontSize: d.rank, lineHeight: 0.95, padding: `${d.h * 0.06}px ${d.w * 0.09}px`, letterSpacing: label === '10' ? '-0.09em' : '-0.02em' }}
       >
         <span>{label}</span>
         <SuitIcon suit={suit} size={d.pip} className="mt-[2px]" />
       </div>
-      {d.big > 0 && <span className="absolute" style={{ right: d.w * 0.08, bottom: d.h * 0.06 }}><SuitIcon suit={suit} size={d.big} /></span>}
+      {d.big > 0 && (
+        <span className="absolute" style={{ right: d.w * 0.09, bottom: d.h * 0.07, filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.9))' }}>
+          <SuitIcon suit={suit} size={d.big} />
+        </span>
+      )}
     </motion.div>
   );
 }

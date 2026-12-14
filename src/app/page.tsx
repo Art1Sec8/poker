@@ -1,21 +1,31 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { PlayingCard } from '@/components/ui/PlayingCard';
 import { ChipStack } from '@/components/play/Chips';
 import { Icon, IconName } from '@/components/ui/Icon';
 import { parseCards } from '@/engine/card';
+import { loadMistakes } from '@/lib/mistakes';
+import { loadResults, summarize } from '@/lib/results';
 
 const tools: { href: string; title: string; description: string; icon: IconName; tint: string }[] = [
   { href: '/quiz', title: 'Hand Quiz', description: 'Decide under pressure', icon: 'quiz', tint: '#5fe9d0' },
   { href: '/ranges', title: 'Preflop Ranges', description: 'Opening ranges by seat', icon: 'ranges', tint: '#5fe9d0' },
   { href: '/equity', title: 'Equity Calc', description: 'Hand vs hand odds', icon: 'equity', tint: '#5fe9d0' },
-  { href: '/history', title: 'Hand History', description: 'Replay past hands', icon: 'history', tint: '#5fe9d0' },
+  { href: '/history', title: 'Hand History', description: 'Results and replays', icon: 'history', tint: '#5fe9d0' },
 ];
 
 export default function Home() {
   const demoCards = parseCards('AsKsQhJh');
+  // Saved on this device, so only known after mount.
+  const [progress, setProgress] = useState<{ mistakes: number; hands: number; bbPer100: number } | null>(null);
+  useEffect(() => {
+    const results = summarize(loadResults());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setProgress({ mistakes: loadMistakes().length, hands: results.hands, bbPer100: results.bbPer100 });
+  }, []);
 
   return (
     <main className="min-h-screen pb-28">
@@ -88,6 +98,28 @@ export default function Home() {
           </span>
         </Link>
 
+        {/* Pick up where you left off */}
+        {progress && (progress.mistakes > 0 || progress.hands > 0) && (
+          <div className="mt-3 grid grid-cols-2 gap-3" data-testid="home-progress">
+            {progress.mistakes > 0 && (
+              <Link href="/train?mode=review" className="rounded-[14px] border border-crimson/40 bg-crimson/[0.07] p-3 active:scale-[0.98] transition-transform">
+                <p className="font-mono text-xl font-semibold leading-none text-white">{progress.mistakes}</p>
+                <p className="mt-1.5 text-xs font-semibold text-white/85">Mistake{progress.mistakes === 1 ? '' : 's'} to fix</p>
+                <p className="mt-0.5 text-[11px] text-white/45">Replay them as drills →</p>
+              </Link>
+            )}
+            {progress.hands > 0 && (
+              <Link href="/history" className={`glass rounded-[14px] p-3 active:scale-[0.98] transition-transform ${progress.mistakes > 0 ? '' : 'col-span-2'}`}>
+                <p className={`font-mono text-xl font-semibold leading-none ${progress.bbPer100 > 0 ? 'text-win' : progress.bbPer100 < 0 ? 'text-[#ff9aab]' : 'text-white'}`}>
+                  {progress.bbPer100 > 0 ? '+' : progress.bbPer100 < 0 ? '\u2212' : ''}{Math.abs(progress.bbPer100).toFixed(1)}
+                </p>
+                <p className="mt-1.5 text-xs font-semibold text-white/85">Big blinds per 100 hands</p>
+                <p className="mt-0.5 text-[11px] text-white/45">{progress.hands} hand{progress.hands === 1 ? '' : 's'} against the AI →</p>
+              </Link>
+            )}
+          </div>
+        )}
+
         {/* Training tools */}
         <p className="mt-6 mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/50">Training</p>
         <div className="grid grid-cols-2 gap-3">
@@ -111,6 +143,10 @@ export default function Home() {
             </motion.div>
           ))}
         </div>
+
+        <p className="mt-6 text-center text-[11px] text-white/35">
+          <Link href="/stats" className="underline-offset-2 hover:underline">Usage</Link>
+        </p>
       </div>
     </main>
   );

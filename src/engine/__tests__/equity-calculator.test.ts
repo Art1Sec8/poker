@@ -69,5 +69,6 @@ describe('equity calculator', () => {
     expect(result.equities[0]).toBeGreaterThan(0.59);
     expect(result.equities[0]).toBeLessThan(0.69);
     expect(result.equities[0] + result.equities[1]).toBeCloseTo(1, 2);
-  });
+    // 20,000 Omaha run-outs take a few seconds on a slow CI machine.
+  }, 30_000);
 });

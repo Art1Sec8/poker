@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { ActionType, GameState, GameVariant } from '@/engine/types';
 import { getValidActions } from '@/engine/betting';
+import { track } from '@/lib/usage';
 
 interface RoomConfig {
   variant: GameVariant;
@@ -20,6 +21,19 @@ interface RoomPlayerInfo {
   seatIndex: number;
   isReady: boolean;
   isHost: boolean;
+  connected: boolean;
+  avatar?: number;
+}
+
+export interface Standing {
+  seatIndex: number;
+  name: string;
+  isAI: boolean;
+  connected: boolean;
+  avatar?: number;
+  chips: number;
+  buyIns: number;
+  net: number;
 }
 
 interface RoomState {
@@ -29,6 +43,36 @@ interface RoomState {
   aiCount: number;
   isPlaying: boolean;
   handNumber: number;
+  standings: Standing[];
+}
+
+const TOKEN_KEY = 'poker-player-token';
+const ROOM_KEY = 'poker-active-room';
+
+/** A random id this browser keeps, so the server can hand a seat back after a reload. */
+function playerToken(): string {
+  try {
+    let token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      // crypto.randomUUID needs https, and the home server is plain http.
+      token = Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('');
+      localStorage.setItem(TOKEN_KEY, token);
+    }
+    return token;
+  } catch {
+    return '';
+  }
+}
+
+function storedRoom(): string | null {
+  try { return localStorage.getItem(ROOM_KEY); } catch { return null; }
+}
+
+function storeRoom(code: string | null): void {
+  try {
+    if (code) localStorage.setItem(ROOM_KEY, code);
+    else localStorage.removeItem(ROOM_KEY);
+  } catch { /* storage unavailable */ }
 }
 
 interface ChatMessage {
@@ -52,14 +96,17 @@ export interface UseMultiplayerReturn {
   validActions: ReturnType<typeof getValidActions>;
   turnTimer: TurnTimer | null;
   error: string | null;
-  createRoom: (config: RoomConfig, name: string) => void;
-  joinRoom: (code: string, name: string) => void;
+  createRoom: (config: RoomConfig, name: string, avatar?: number) => void;
+  joinRoom: (code: string, name: string, avatar?: number) => void;
   leaveRoom: () => void;
   toggleReady: () => void;
   startGame: () => void;
   startHand: () => void;
   sendAction: (type: ActionType, amount?: number) => void;
   sendChat: (text: string) => void;
+  rebuy: () => void;
+  /** Take back a seat this browser still holds (after a reload or a long sleep). */
+  resume: () => void;
   clearError: () => void;
 }
 
@@ -83,15 +130,30 @@ export function useMultiplayer(): UseMultiplayerReturn {
         reconnectionDelayMax: 10000,
       });
 
-      socket.on('connect', () => setIsConnected(true));
+      socket.on('connect', () => {
+        setIsConnected(true);
+        // A fresh connection (not a recovered one) has no seat yet: reclaim ours.
+        const code = storedRoom();
+        if (code && !socket.recovered) socket.emit('rejoin-room', code, playerToken());
+      });
+      socket.on('rejoin-failed', () => {
+        storeRoom(null);
+        setRoomState(null);
+        setGameState(null);
+        setMySeatIndex(null);
+        setTurnTimer(null);
+      });
       socket.on('disconnect', () => setIsConnected(false));
       socket.on('error', (msg: string) => setError(msg));
 
       socket.on('room-created', ({ code }: { code: string }) => {
+        storeRoom(code);
+        track('event', 'room-created');
         setMySeatIndex(0);
       });
 
       socket.on('room-joined', ({ code, seatIndex }: { code: string; seatIndex: number }) => {
+        storeRoom(code);
         setMySeatIndex(seatIndex);
       });
 
@@ -126,22 +188,25 @@ export function useMultiplayer(): UseMultiplayerReturn {
     };
   }, []);
 
-  const createRoom = useCallback((config: RoomConfig, name: string) => {
+  const createRoom = useCallback((config: RoomConfig, name: string, avatar?: number) => {
     const socket = getSocket();
     setChatMessages([]);
     setGameState(null);
-    socket.emit('create-room', config, name);
+    storeRoom(null);
+    socket.emit('create-room', config, name, playerToken(), avatar);
   }, [getSocket]);
 
-  const joinRoom = useCallback((code: string, name: string) => {
+  const joinRoom = useCallback((code: string, name: string, avatar?: number) => {
     const socket = getSocket();
     setChatMessages([]);
     setGameState(null);
-    socket.emit('join-room', code.toUpperCase(), name);
+    storeRoom(null);
+    socket.emit('join-room', code.toUpperCase(), name, playerToken(), avatar);
   }, [getSocket]);
 
   const leaveRoom = useCallback(() => {
     socketRef.current?.emit('leave-room');
+    storeRoom(null);
     setRoomState(null);
     setGameState(null);
     setChatMessages([]);
@@ -169,6 +234,15 @@ export function useMultiplayer(): UseMultiplayerReturn {
     socketRef.current?.emit('chat-message', text);
   }, []);
 
+  const rebuy = useCallback(() => {
+    socketRef.current?.emit('rebuy');
+    track('event', 'rebuy');
+  }, []);
+
+  const resume = useCallback(() => {
+    if (storedRoom()) getSocket();
+  }, [getSocket]);
+
   const clearError = useCallback(() => setError(null), []);
 
   const isPlayerTurn = gameState !== null && !gameState.isHandComplete &&
@@ -195,6 +269,8 @@ export function useMultiplayer(): UseMultiplayerReturn {
     startHand,
     sendAction,
     sendChat,
+    rebuy,
+    resume,
     clearError,
   };
 }
