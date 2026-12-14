@@ -19,6 +19,8 @@ interface PokerTableProps {
    * single player, where the (only) human is the hero.
    */
   heroId?: number;
+  /** Full length of a turn in seconds, for the countdown ring. */
+  timerTotal?: number;
 }
 
 type Point = [number, number];
@@ -68,7 +70,7 @@ const ACTION_NAMES: Record<string, string> = { allin: 'All-in' };
 /** Each seat gets its own ring colour on an otherwise graphite avatar. */
 const AVATAR_RINGS = ['#5fe9d0', '#8fb4ff', '#c7a6ff', '#e9c98a', '#ff9db0', '#9fe870'];
 
-export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: PokerTableProps) {
+export function PokerTable({ state, timerSeconds, isTimerRunning, heroId, timerTotal = 30 }: PokerTableProps) {
   // The hero is the local player. In multiplayer every player is human, so we
   // must pick the hero by seat id; single player falls back to the lone human.
   const hero = heroId !== undefined
@@ -192,6 +194,7 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
                 isDealer={state.dealerIndex === idx}
                 cardCount={cardCount}
                 timerSeconds={timerSeconds}
+                timerTotal={timerTotal}
                 isTimerRunning={isTimerRunning && state.currentPlayerIndex === idx}
                 lastAction={getLastAction(state, opp.id)}
                 wonAmount={winners.get(opp.id)}
@@ -252,6 +255,7 @@ export function PokerTable({ state, timerSeconds, isTimerRunning, heroId }: Poke
                 size={34}
                 isDealer={state.dealerIndex === heroIdx}
                 timer={isTimerRunning && state.currentPlayerIndex === heroIdx ? timerSeconds : null}
+                timerTotal={timerTotal}
               />
               <div className="leading-tight">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-white/55 truncate max-w-[110px]">{hero.name}</div>
@@ -309,7 +313,7 @@ function WinBadge({ amount }: { amount: number }) {
   );
 }
 
-function Avatar({ player, size, isDealer, timer }: { player: PlayerState; size: number; isDealer: boolean; timer: number | null }) {
+function Avatar({ player, size, isDealer, timer, timerTotal = 30 }: { player: PlayerState; size: number; isDealer: boolean; timer: number | null; timerTotal?: number }) {
   const ring = AVATAR_RINGS[player.id % AVATAR_RINGS.length];
   const r = size / 2 - 2;
   const circ = 2 * Math.PI * r;
@@ -337,7 +341,7 @@ function Avatar({ player, size, isDealer, timer }: { player: PlayerState; size: 
             stroke={timer <= 8 ? 'var(--crimson)' : 'var(--accent)'}
             strokeWidth="3.5" strokeLinecap="round"
             strokeDasharray={circ}
-            strokeDashoffset={circ * (1 - Math.max(0, Math.min(1, timer / 30)))}
+            strokeDashoffset={circ * (1 - Math.max(0, Math.min(1, timer / timerTotal)))}
             style={{ transition: 'stroke-dashoffset 1s linear' }}
           />
         </svg>
@@ -347,8 +351,9 @@ function Avatar({ player, size, isDealer, timer }: { player: PlayerState; size: 
 }
 
 function OpponentSeat({
-  player, isActive, reveal, isDealer, cardCount, timerSeconds, isTimerRunning, lastAction, wonAmount, best,
+  player, isActive, reveal, isDealer, cardCount, timerSeconds, timerTotal, isTimerRunning, lastAction, wonAmount, best,
 }: {
+  timerTotal: number;
   player: PlayerState;
   isActive: boolean;
   reveal: boolean;
@@ -376,7 +381,7 @@ function OpponentSeat({
             dimOthers
           />
         ) : (
-          <Avatar player={player} size={44} isDealer={isDealer} timer={isActive && isTimerRunning ? timerSeconds : null} />
+          <Avatar player={player} size={44} isDealer={isDealer} timer={isActive && isTimerRunning ? timerSeconds : null} timerTotal={timerTotal} />
         )}
         {/* Face-down hand fanned beside the avatar. The server never sends
             opponents' real cards during a hand, so these are just backs. */}

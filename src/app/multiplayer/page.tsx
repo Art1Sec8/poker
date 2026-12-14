@@ -27,6 +27,7 @@ export default function MultiplayerPage() {
   const [buyIn, setBuyIn] = useState(1000);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
+  const [showStandings, setShowStandings] = useState(false);
 
   // Remember the player's name, and prefill the room code from an invite
   // link (/multiplayer?room=CODE) so family can join with one tap.
@@ -39,7 +40,16 @@ export default function MultiplayerPage() {
     } catch { /* storage unavailable */ }
     const room = new URLSearchParams(window.location.search).get('room');
     if (room) setJoinCode(room.toUpperCase().slice(0, 6));
+    // Still seated at a table from before a reload? Go straight back to it.
+    mp.resume();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The table closed (or our seat expired) while we were away.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!mp.roomState && screen !== 'lobby') setScreen('lobby');
+  }, [mp.roomState, screen]);
 
   function rememberName() {
     try { localStorage.setItem('poker-player-name', playerName.trim()); } catch { /* ignore */ }
@@ -341,8 +351,8 @@ export default function MultiplayerPage() {
                     <span className="text-sm font-semibold text-white">{p.name}</span>
                     {p.isHost && <span className="text-[9px] font-bold text-[#02130f] bg-accent px-1.5 py-0.5 rounded-full uppercase tracking-wider">Host</span>}
                   </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${p.isReady ? 'text-win' : 'text-white/40'}`}>
-                    {p.isReady ? 'Ready' : 'Not Ready'}
+                  <span className={`text-[10px] font-bold uppercase tracking-wider ${!p.connected ? 'text-[#ff9aab]' : p.isReady ? 'text-win' : 'text-white/40'}`}>
+                    {!p.connected ? 'Away' : p.isReady ? 'Ready' : 'Not Ready'}
                   </span>
                 </div>
               ))}
@@ -420,6 +430,11 @@ export default function MultiplayerPage() {
   }
 
   // ========== PLAYING ==========
+  const standings = mp.roomState?.standings ?? [];
+  const mine = standings.find(s => !s.isAI && s.seatIndex === mp.mySeatIndex);
+  const inHand = !!mp.gameState?.players.some(p => p.id === mp.mySeatIndex);
+  const canRebuy = !!mine && mine.chips === 0 && (!inHand || !!mp.gameState?.isHandComplete);
+
   if (!mp.gameState) {
     return (
       <main className="min-h-screen flex items-center justify-center">
@@ -443,9 +458,14 @@ export default function MultiplayerPage() {
             {mp.gameState.variant === 'plo' ? 'Omaha' : 'Hold’em'} &middot; Room <span className="font-mono">{mp.roomState?.id}</span>
           </div>
         </div>
-        <button onClick={() => setShowChat(!showChat)} aria-label="Chat" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
-          <Icon name="chat" size={18} />
-        </button>
+        <div className="flex gap-1.5">
+          <button onClick={() => setShowStandings(true)} aria-label="Standings" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
+            <Icon name="stats" size={18} />
+          </button>
+          <button onClick={() => setShowChat(!showChat)} aria-label="Chat" className="w-9 h-9 rounded-full bg-white/10 text-white/75 flex items-center justify-center">
+            <Icon name="chat" size={18} />
+          </button>
+        </div>
       </div>
 
       {/* Connection indicator */}
@@ -460,7 +480,8 @@ export default function MultiplayerPage() {
         <PokerTable
           state={mp.gameState}
           heroId={mp.mySeatIndex ?? undefined}
-          timerSeconds={mp.turnTimer?.seconds ?? 30}
+          timerSeconds={mp.turnTimer?.seconds ?? 45}
+          timerTotal={45}
           isTimerRunning={mp.turnTimer !== null && !mp.gameState.isHandComplete}
         />
       </div>
@@ -512,8 +533,21 @@ export default function MultiplayerPage() {
         )}
       </AnimatePresence>
 
+      {/* Out of chips: buy back in */}
+      {canRebuy && (
+        <div className="px-4 mb-2">
+          <div className="glass rounded-[14px] p-3.5 text-center" data-testid="rebuy-panel">
+            <p className="font-display text-[15px] font-bold text-white mb-0.5">You&rsquo;re out of chips</p>
+            <p className="text-xs text-white/55 mb-2.5">Buy back in and you&rsquo;re dealt into the next hand.</p>
+            <button onClick={mp.rebuy} className="w-full h-12 rounded-[14px] font-display font-bold text-base btn-primary">
+              Rebuy ${mp.roomState?.config.buyIn}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Betting controls */}
-      {!mp.gameState.isHandComplete && (
+      {!mp.gameState.isHandComplete && !canRebuy && (
         <div className="px-4">
           <BettingControls
             validActions={mp.validActions}
@@ -561,6 +595,48 @@ export default function MultiplayerPage() {
                   Send
                 </button>
               </form>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Standings sheet */}
+      <AnimatePresence>
+        {showStandings && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 25 }}
+            className="fixed bottom-0 left-0 right-0 z-50 glass rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
+            data-testid="standings"
+          >
+            <div className="max-w-lg mx-auto p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] text-white/55 uppercase tracking-wider font-semibold">Standings &middot; hand {mp.gameState.handNumber}</span>
+                <button onClick={() => setShowStandings(false)} aria-label="Close standings" className="w-8 h-8 rounded-full bg-white/10 text-white/70 text-lg leading-none">&times;</button>
+              </div>
+              <div className="space-y-1.5 max-h-[50vh] overflow-y-auto">
+                {standings.map((s, i) => (
+                  <div key={s.seatIndex} className={`flex items-center gap-3 rounded-xl px-3 py-2 ${!s.isAI && s.seatIndex === mp.mySeatIndex ? 'bg-accent/10 ring-1 ring-accent/40' : 'bg-[#0a0d11]/70'}`}>
+                    <span className="w-5 text-center font-display text-sm font-bold text-white/45">{i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-white truncate">
+                        {s.name}
+                        {s.isAI && <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-white/40">AI</span>}
+                        {!s.connected && <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-[#ff9aab]">Away</span>}
+                      </div>
+                      <div className="text-[11px] text-white/45">
+                        ${s.chips} &middot; {s.buyIns} buy-in{s.buyIns > 1 ? 's' : ''}
+                      </div>
+                    </div>
+                    <span className={`font-display text-[15px] font-bold ${s.net > 0 ? 'text-win' : s.net < 0 ? 'text-[#ff9aab]' : 'text-white/60'}`}>
+                      {s.net > 0 ? '+' : s.net < 0 ? '\u2212' : ''}${Math.abs(s.net)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-white/40 text-center">Updated after each hand.</p>
             </div>
           </motion.div>
         )}

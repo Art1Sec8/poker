@@ -1,13 +1,14 @@
 import { Server, Socket } from 'socket.io';
 import { RoomManager, RoomConfig } from './room-manager';
 
-// How long to keep a disconnected player in their seat before folding/removing
-// them, giving brief drops (backgrounded tab, flaky wifi) time to recover.
+// How long to hold a disconnected player's seat and chips before removing them.
+// While away they sit out; the same browser reclaims the seat with its token
+// (see 'rejoin-room'), so a locked phone or a page reload doesn't cost a stack.
 // This MUST be >= server.ts connectionStateRecovery.maxDisconnectionDuration,
 // otherwise the grace timer fires first and evicts the player (removing them
 // from room.players) before connectionStateRecovery can resync them — capping
 // the advertised recovery window and leaving "recovered" sockets seatless.
-const DISCONNECT_GRACE_MS = 2 * 60 * 1000;
+const DISCONNECT_GRACE_MS = 15 * 60 * 1000;
 
 export function setupSocketHandlers(io: Server): void {
   const manager = new RoomManager(io);
@@ -29,12 +30,51 @@ export function setupSocketHandlers(io: Server): void {
     }
     // Re-send current room/game state so a recovered client resyncs instantly.
     if (socket.recovered) {
-      manager.findRoomBySocket(socket.id)?.resyncPlayer(socket.id);
+      const room = manager.findRoomBySocket(socket.id);
+      if (room) {
+        room.setConnected(socket.id, true);
+        room.resyncPlayer(socket.id);
+        io.to(room.id).emit('room-state', room.getRoomState());
+        room.resumeIfIdle();
+      }
     }
 
-    socket.on('create-room', (config: RoomConfig, name: string) => {
+    // Reclaim a held seat from the same browser on a brand-new connection.
+    function reclaim(code: unknown, token: unknown): boolean {
+      if (typeof code !== 'string' || typeof token !== 'string' || !token) return false;
+      const room = manager.getRoom(code);
+      const held = room?.findByToken(token);
+      if (!room || !held) return false;
+      const oldId = held.socketId;
+      if (oldId !== socket.id) {
+        const timer = disconnectTimers.get(oldId);
+        if (timer) { clearTimeout(timer); disconnectTimers.delete(oldId); }
+        io.sockets.sockets.get(oldId)?.leave(room.id);
+        room.rebind(oldId, socket.id);
+      }
+      room.setConnected(socket.id, true);
+      socket.join(room.id);
+      socket.emit('room-joined', { code: room.id, seatIndex: held.seatIndex });
+      room.resyncPlayer(socket.id);
+      io.to(room.id).emit('room-state', room.getRoomState());
+      room.resumeIfIdle();
+      return true;
+    }
+
+    socket.on('rejoin-room', (code: string, token: string) => {
+      if (!reclaim(code, token)) socket.emit('rejoin-failed');
+    });
+
+    socket.on('rebuy', () => {
+      const room = manager.findRoomBySocket(socket.id);
+      if (!room) return;
+      const result = room.rebuy(socket.id);
+      if (result.error) socket.emit('error', result.error);
+    });
+
+    socket.on('create-room', (config: RoomConfig, name: string, token?: string) => {
       const room = manager.createRoom(config, socket.id);
-      const result = room.join(socket.id, name);
+      const result = room.join(socket.id, name, cleanToken(token));
       if ('error' in result) {
         socket.emit('error', result.error);
         return;
@@ -44,14 +84,16 @@ export function setupSocketHandlers(io: Server): void {
       io.to(room.id).emit('room-state', room.getRoomState());
     });
 
-    socket.on('join-room', (code: string, name: string) => {
+    socket.on('join-room', (code: string, name: string, token?: string) => {
       const room = manager.getRoom(code);
       if (!room) {
         socket.emit('error', 'Room not found');
         return;
       }
+      // Already seated here from this browser: take the seat back instead of a second one.
+      if (reclaim(code, cleanToken(token))) return;
 
-      const result = room.join(socket.id, name);
+      const result = room.join(socket.id, name, cleanToken(token));
       if ('error' in result) {
         socket.emit('error', result.error);
         return;
@@ -131,6 +173,10 @@ export function setupSocketHandlers(io: Server): void {
       // (connectionStateRecovery reuses the same socket id). If they don't come
       // back in time, fold and remove them then.
       if (disconnectTimers.has(socket.id)) return;
+      const room = manager.findRoomBySocket(socket.id);
+      if (!room) return;
+      room.setConnected(socket.id, false);
+      io.to(room.id).emit('room-state', room.getRoomState());
       const timer = setTimeout(() => {
         disconnectTimers.delete(socket.id);
         handleLeave(socket, manager, io);
@@ -138,6 +184,10 @@ export function setupSocketHandlers(io: Server): void {
       disconnectTimers.set(socket.id, timer);
     });
   });
+}
+
+function cleanToken(token: unknown): string {
+  return typeof token === 'string' ? token.slice(0, 64) : '';
 }
 
 function handleLeave(socket: Socket, manager: RoomManager, io: Server): void {

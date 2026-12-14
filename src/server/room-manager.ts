@@ -12,6 +12,9 @@ export interface RoomPlayer {
   name: string;
   seatIndex: number;
   isReady: boolean;
+  /** Stable id the player's browser keeps, so a reloaded or sleeping phone can reclaim its seat. */
+  token: string;
+  connected: boolean;
 }
 
 export interface RoomConfig {
@@ -30,7 +33,8 @@ interface ChatMessage {
   timestamp: number;
 }
 
-const TURN_TIMER_SECONDS = 45;
+export const TURN_TIMER_SECONDS = 45;
+const AI_NAMES = ['Ace', 'Blaze', 'Cleo', 'Dex', 'Echo'];
 // After a hand ends, wait this long (so players can see the showdown) then deal
 // the next hand automatically — no one has to click "Deal Next Hand".
 const AUTO_DEAL_DELAY_MS = 4000;
@@ -46,6 +50,8 @@ export class ServerGameRoom {
   dealerIndex = 0;
   handNumber = 0;
   chipCounts: Map<number, number> = new Map(); // seatIndex -> chips (persisted between hands)
+  buyIns: Map<number, number> = new Map(); // seatIndex -> number of buy-ins taken
+  private aiNames: Map<number, string> = new Map();
   private turnTimer: NodeJS.Timeout | null = null;
   private autoDealTimer: NodeJS.Timeout | null = null;
   private io: Server;
@@ -69,7 +75,7 @@ export class ServerGameRoom {
     return true;
   }
 
-  join(socketId: string, name: string): { seatIndex: number } | { error: string } {
+  join(socketId: string, name: string, token = ''): { seatIndex: number } | { error: string } {
     if (this.players.size >= this.config.maxPlayers) {
       return { error: 'Room is full' };
     }
@@ -82,8 +88,10 @@ export class ServerGameRoom {
     let seat = 0;
     while (taken.has(seat)) seat++;
 
-    const player: RoomPlayer = { socketId, name, seatIndex: seat, isReady: false };
+    const player: RoomPlayer = { socketId, name, seatIndex: seat, isReady: false, token, connected: true };
     this.players.set(socketId, player);
+    this.chipCounts.set(seat, this.config.buyIn);
+    this.buyIns.set(seat, 1);
 
     return { seatIndex: seat };
   }
@@ -112,11 +120,65 @@ export class ServerGameRoom {
     }
 
     this.players.delete(socketId);
+    // Free the seat's stack so whoever sits here next starts fresh.
+    this.chipCounts.delete(player.seatIndex);
+    this.buyIns.delete(player.seatIndex);
 
     // Transfer host if host left
     if (socketId === this.hostSocketId && this.players.size > 0) {
       this.hostSocketId = this.players.values().next().value!.socketId;
     }
+  }
+
+  findByToken(token: string): RoomPlayer | undefined {
+    if (!token) return undefined;
+    for (const p of this.players.values()) if (p.token === token) return p;
+    return undefined;
+  }
+
+  /** Move a seat to a new socket after its owner reconnects from the same browser. */
+  rebind(oldSocketId: string, newSocketId: string): RoomPlayer | undefined {
+    const player = this.players.get(oldSocketId);
+    if (!player) return undefined;
+    this.players.delete(oldSocketId);
+    player.socketId = newSocketId;
+    player.connected = true;
+    this.players.set(newSocketId, player);
+    if (this.hostSocketId === oldSocketId) this.hostSocketId = newSocketId;
+    return player;
+  }
+
+  setConnected(socketId: string, connected: boolean): void {
+    const player = this.players.get(socketId);
+    if (player) player.connected = connected;
+  }
+
+  private get connectedCount(): number {
+    let n = 0;
+    for (const p of this.players.values()) if (p.connected) n++;
+    return n;
+  }
+
+  /** A busted player buys back in for the table's buy-in. */
+  rebuy(socketId: string): { error?: string } {
+    const player = this.players.get(socketId);
+    if (!player) return { error: 'Not in room' };
+    const inLiveHand = this.gameState && !this.gameState.isHandComplete
+      && this.gameState.players.some(p => p.id === player.seatIndex);
+    if (inLiveHand || (this.chipCounts.get(player.seatIndex) ?? 0) > 0) {
+      return { error: 'You can rebuy once you are out of chips' };
+    }
+    this.chipCounts.set(player.seatIndex, this.config.buyIn);
+    this.buyIns.set(player.seatIndex, (this.buyIns.get(player.seatIndex) ?? 1) + 1);
+    this.addChat('System', `${player.name} bought back in`);
+    this.io.to(this.id).emit('room-state', this.getRoomState());
+    this.resumeIfIdle();
+    return {};
+  }
+
+  /** Restart dealing if the table stalled between hands (too few players, everyone away). */
+  resumeIfIdle(): void {
+    if (this.gameState?.isHandComplete && !this.autoDealTimer) this.scheduleAutoDeal();
   }
 
   toggleReady(socketId: string): boolean {
@@ -142,6 +204,15 @@ export class ServerGameRoom {
     for (let i = 0; i < this.config.aiCount; i++) {
       while (humanSeats.includes(aiSeatIndex)) aiSeatIndex++;
       this.aiPlayers.set(aiSeatIndex, createAIPlayer(this.config.aiDifficulty));
+      if (!this.buyIns.has(aiSeatIndex)) {
+        this.buyIns.set(aiSeatIndex, 1);
+        this.chipCounts.set(aiSeatIndex, this.config.buyIn);
+        this.aiNames.set(aiSeatIndex, AI_NAMES[i % AI_NAMES.length]);
+      } else if ((this.chipCounts.get(aiSeatIndex) ?? 0) <= 0) {
+        // AI seats top up on their own so the table never runs dry.
+        this.chipCounts.set(aiSeatIndex, this.config.buyIn);
+        this.buyIns.set(aiSeatIndex, (this.buyIns.get(aiSeatIndex) ?? 1) + 1);
+      }
       aiSeatIndex++;
     }
 
@@ -149,6 +220,8 @@ export class ServerGameRoom {
     const allPlayers: Omit<PlayerState, 'holeCards' | 'currentBet' | 'totalBetThisHand' | 'isActive' | 'position'>[] = [];
 
     for (const rp of this.players.values()) {
+      // Players whose phone has dropped sit out (keeping their chips) until they return.
+      if (!rp.connected) continue;
       allPlayers.push({
         id: rp.seatIndex,
         name: rp.name,
@@ -159,10 +232,9 @@ export class ServerGameRoom {
     }
 
     for (const [seatIdx] of this.aiPlayers) {
-      const diff = this.config.aiDifficulty;
       allPlayers.push({
         id: seatIdx,
-        name: `AI ${diff.charAt(0).toUpperCase() + diff.slice(1)}`,
+        name: this.aiNames.get(seatIdx) ?? 'AI',
         chips: this.chipCounts.get(seatIdx) ?? this.config.buyIn,
         isHuman: false,
         isSittingOut: false,
@@ -346,9 +418,10 @@ export class ServerGameRoom {
     if (this.players.size + this.config.aiCount < 2) return;
     this.autoDealTimer = setTimeout(() => {
       this.autoDealTimer = null;
-      // Still complete and the room still has people? Deal. startHand() no-ops
-      // safely if too few players have chips left.
-      if (this.gameState?.isHandComplete && this.players.size > 0) {
+      // Still complete and someone is actually here? Deal. startHand() no-ops
+      // safely if too few players have chips left; resumeIfIdle() restarts the
+      // table once someone returns or rebuys.
+      if (this.gameState?.isHandComplete && this.connectedCount > 0) {
         this.startHand();
       }
     }, AUTO_DEAL_DELAY_MS);
@@ -366,6 +439,20 @@ export class ServerGameRoom {
     for (const p of this.gameState.players) {
       this.chipCounts.set(p.id, p.chips);
     }
+    // Standings changed.
+    this.io.to(this.id).emit('room-state', this.getRoomState());
+  }
+
+  private standings() {
+    const row = (seatIndex: number, name: string, isAI: boolean, connected: boolean) => {
+      const chips = this.chipCounts.get(seatIndex) ?? this.config.buyIn;
+      const buyIns = this.buyIns.get(seatIndex) ?? 1;
+      return { seatIndex, name, isAI, connected, chips, buyIns, net: chips - buyIns * this.config.buyIn };
+    };
+    return [
+      ...[...this.players.values()].map(p => row(p.seatIndex, p.name, false, p.connected)),
+      ...[...this.aiNames.entries()].map(([seat, name]) => row(seat, name, true, true)),
+    ].sort((a, b) => b.net - a.net);
   }
 
   getRoomState() {
@@ -377,7 +464,9 @@ export class ServerGameRoom {
         seatIndex: p.seatIndex,
         isReady: p.isReady,
         isHost: p.socketId === this.hostSocketId,
+        connected: p.connected,
       })),
+      standings: this.standings(),
       aiCount: this.config.aiCount,
       isPlaying: this.gameState !== null && !this.gameState.isHandComplete,
       handNumber: this.handNumber,

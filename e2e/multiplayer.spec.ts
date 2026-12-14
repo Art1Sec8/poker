@@ -35,3 +35,23 @@ test('a second player joins by room code and chat relays', async ({ page, browse
     await guestCtx.close();
   }
 });
+
+test('a reloaded phone gets its seat back, and the table shows standings', async ({ page }) => {
+  await page.goto('/multiplayer');
+  await page.getByPlaceholder('Enter your name...').fill('Alice');
+  await page.getByRole('button', { name: '1', exact: true }).click(); // one AI opponent
+  await page.getByRole('button', { name: 'fish', exact: true }).click();
+  await page.getByRole('button', { name: 'Create Room' }).click();
+  await page.getByRole('button', { name: 'Ready Up' }).click();
+  await page.getByRole('button', { name: 'Start Game' }).click();
+  await expect(page.getByTestId('pot')).toBeVisible({ timeout: 20_000 });
+
+  await page.reload();
+  await expect(page.getByTestId('pot')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('hero-hand').or(page.getByText('Hand Complete')).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Standings' }).click();
+  const board = page.getByTestId('standings');
+  await expect(board.getByText('Alice')).toBeVisible();
+  await expect(board.getByText('Ace')).toBeVisible();
+});
