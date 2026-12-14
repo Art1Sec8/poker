@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { ActionType, GameState, GameVariant } from '@/engine/types';
 import { getValidActions } from '@/engine/betting';
+import { track } from '@/lib/usage';
 
 interface RoomConfig {
   variant: GameVariant;
@@ -145,6 +146,7 @@ export function useMultiplayer(): UseMultiplayerReturn {
 
       socket.on('room-created', ({ code }: { code: string }) => {
         storeRoom(code);
+        track('event', 'room-created');
         setMySeatIndex(0);
       });
 
@@ -232,6 +234,7 @@ export function useMultiplayer(): UseMultiplayerReturn {
 
   const rebuy = useCallback(() => {
     socketRef.current?.emit('rebuy');
+    track('event', 'rebuy');
   }, []);
 
   const resume = useCallback(() => {

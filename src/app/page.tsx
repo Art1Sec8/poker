@@ -111,6 +111,12 @@ export default function Home() {
             </motion.div>
           ))}
         </div>
+
+        <p className="mt-6 text-center text-[11px] text-white/35">
+          <Link href="/history" className="underline-offset-2 hover:underline">Results &amp; hand history</Link>
+          <span className="mx-2 text-white/20">·</span>
+          <Link href="/stats" className="underline-offset-2 hover:underline">Usage</Link>
+        </p>
       </div>
     </main>
   );

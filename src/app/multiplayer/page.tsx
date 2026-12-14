@@ -13,6 +13,7 @@ import { useMathCoach } from '@/hooks/useMathCoach';
 import { ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { ActionType } from '@/engine/types';
 import { Verdict } from '@/engine/coach';
+import { track } from '@/lib/usage';
 
 type Screen = 'lobby' | 'room' | 'playing';
 
@@ -81,6 +82,7 @@ export default function MultiplayerPage() {
   const handDone = mp.gameState?.isHandComplete;
   useEffect(() => {
     if (handNumber !== undefined && !handDone) maths.startHand(handNumber);
+    if (handNumber !== undefined) track('event', 'family-hand');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handNumber]);
   // Hands are dealt automatically, so keep the last review around to read later.

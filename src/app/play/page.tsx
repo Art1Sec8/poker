@@ -10,6 +10,7 @@ import { useMathCoach } from '@/hooks/useMathCoach';
 import { ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { seedRandom } from '@/engine/rng';
 import { recordResult } from '@/lib/results';
+import { track } from '@/lib/usage';
 import { GameVariantToggle } from '@/components/shared/GameVariantToggle';
 import { StakesSelector } from '@/components/shared/StakesSelector';
 import { PokerTable } from '@/components/play/PokerTable';
@@ -118,6 +119,7 @@ export default function PlayPage() {
     if (!game.state?.isHandComplete) { recordedHand.current = null; return; }
     if (game.handResult === null || recordedHand.current === game.state.handNumber) return;
     recordedHand.current = game.state.handNumber;
+    track('event', 'solo-hand');
     recordResult({ t: Date.now(), net: game.handResult, bb: game.state.bigBlind, variant: game.state.variant });
   }, [game.state?.isHandComplete, game.state?.handNumber, game.handResult]);
 

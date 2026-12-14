@@ -25,7 +25,8 @@ export default defineConfig({
   webServer: externalBaseURL
     ? undefined
     : {
-        command: `npm run build && PORT=${port} npm start`,
+        // Usage stats are on for the test server, writing to a throwaway file.
+        command: `npm run build && USAGE_STATS=1 USAGE_STATS_FILE=.next/usage-e2e.jsonl PORT=${port} npm start`,
         url: `http://localhost:${port}`,
         reuseExistingServer: !process.env.CI,
         timeout: 600_000,

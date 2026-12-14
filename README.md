@@ -9,11 +9,13 @@ A Pot-Limit Omaha and Texas Hold'em trainer with a phone-first graphical table. 
 - **Play** (`/play`): heads-up or multiway against AI with a turn timer, hand history, and an optional AI coach that grades each decision. Opponents default to **Shark**, which plays by equity and pot odds, raises its strong hands, and bluffs in position; pick Regular or Fish for an easier table.
 - **Range Academy** (`/ranges`): explore, drill, and learn preflop opening ranges by position on a hand matrix with a scorecard.
 - **Coach** (on the Play table): grades every decision you make against the AI using equity and pot odds, with no API key needed. Each hand ends with a review, mistakes are saved to Hand History, and your leaks are totalled with a link to the drill that fixes them. Switch the Coach on for a live read before you act. With `ANTHROPIC_API_KEY` set, an AI coach adds written reasoning.
+- **Fix my mistakes** (on Drills): every decision the coach marks as a mistake is saved and comes back as a question. Answer it right and it leaves the list.
+- **Results** (on Hand History): a running graph of big blinds won against the AI, with win rate per 100 hands.
 - **Omaha Drills** (`/train`): endless generated PLO spots graded with exact maths. Four drills: reading the nuts, flop equity, pot odds from counted outs, and preflop hand strength. Accuracy is tracked per drill and mixed practice deals more of your weakest one.
 - **Quiz** (`/quiz`): scenario-based decision quiz.
 - **Equity** (`/equity`): Monte Carlo equity calculator for Hold'em and PLO.
 - **History** (`/history`): replay past hands.
-- **Multiplayer** (`/multiplayer`): room-based play over websockets with reconnect recovery. The room screen has an invite button that shares `/multiplayer?room=CODE`, which prefills the code for whoever opens it.
+- **Multiplayer** (`/multiplayer`): room-based play over websockets. A phone that sleeps or reloads gets its seat and chips back (held for 15 minutes), busted players can rebuy, and a standings sheet shows everyone's net result. AI seats act one at a time, and a coach review of your own decisions is private to you. The room screen has an invite button that shares `/multiplayer?room=CODE`, which prefills the code for whoever opens it.
 - **Table aids:** a four-colour deck, a live read of your hand (suitedness and shape preflop, made hand after the flop), and a glowing ring on the exact two hole cards and three board cards that make it.
 
 ## Running locally
@@ -32,6 +34,7 @@ npm run dev:server     # Next.js + socket.io on http://localhost:3000
 | `ANTHROPIC_API_KEY` | The AI coach (`/api/coach`). Everything else works without it. |
 | `PORT` | Server port, defaults to 3000. |
 | `COACH_FEED_ENABLED` | Set to `1` to allow the local coaching feed (`/api/coach-feed`) in a production build. Off by default. |
+| `USAGE_STATS` | Set to `1` to record private usage stats (page views, load times, feature use, errors) to `usage.jsonl` on the server, shown at `/stats`. Nothing leaves the server, and no names, cards or chat are recorded. Off by default. |
 
 ## Tests
 

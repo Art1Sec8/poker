@@ -7,6 +7,7 @@ import { ChipStack } from '@/components/play/Chips';
 import { LeakReport } from '@/components/play/HandReview';
 import { LeakTotals } from '@/engine/coach';
 import { loadLeaks } from '@/lib/leaks';
+import { track } from '@/lib/usage';
 import { SavedMistake, loadMistakes, mistakeDrill, requeueMistake, resolveMistake } from '@/lib/mistakes';
 import {
   DRILL_KINDS, Drill, DrillKind, DrillStats, emptyDrillStats, generateDrill, pickDrillKind, weakestDrill,
@@ -123,6 +124,7 @@ export default function TrainPage() {
     if (!drill || choice !== null || !progress) return;
     setChoice(index);
     const right = index === drill.answer;
+    track('event', `drill:${drill.kind}:${right ? 'right' : 'wrong'}`);
     if (drill.kind === 'review') {
       // Fixed spots leave the queue when the player moves on; missed ones come round again.
       pendingRef.current = current ? { id: current.id, right } : null;
