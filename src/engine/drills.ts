@@ -9,9 +9,9 @@ import { describePloStart } from './plo-start';
  * maths from the hand evaluator, so there is no fixed answer key to memorise.
  */
 
-export type DrillKind = 'nuts' | 'equity' | 'price' | 'preflop';
+export type DrillKind = 'nuts' | 'outs' | 'equity' | 'price' | 'preflop';
 
-export const DRILL_KINDS: DrillKind[] = ['nuts', 'equity', 'price', 'preflop'];
+export const DRILL_KINDS: DrillKind[] = ['nuts', 'outs', 'equity', 'price', 'preflop'];
 
 export interface Drill {
   /** 'review' is a spot replayed from the player's own hands. */
@@ -272,6 +272,64 @@ function priceDrill(rng: Rng): Drill {
   }
 }
 
+/** True when no hand an opponent could hold beats hero. Stops at the first better hand it finds. */
+function holdsNuts(hero: Card[], board: Card[]): boolean {
+  const mine = evaluatePloHand(hero, board).rank;
+  const live = unseen(hero, board);
+  const triples = boardTriples(board);
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) {
+      for (const t of triples) {
+        if (evaluateHand([live[i], live[j], t[0], t[1], t[2]]).rank < mine) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** How many river cards give hero the nuts. The Omaha habit: draw to the nuts, not to a hand. */
+function outsDrill(rng: Rng): Drill {
+  for (;;) {
+    const used = new Set<Card>();
+    const board = deal(4, used, rng);
+    const hero = deal(4, used, rng);
+    // Cheap screen first: only look closely at hands that are drawing to something.
+    const suits = [0, 0, 0, 0];
+    board.forEach(c => suits[c % 4]++);
+    const flushDraw = suits.some((n, suit) => n === 2 && hero.filter(c => c % 4 === suit).length >= 2);
+    const ranks = new Set([...board, ...hero].map(c => Math.floor(c / 4)));
+    let run = 0;
+    let bestRun = 0;
+    for (let r = 0; r < 13; r++) { run = ranks.has(r) ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
+    if (!flushDraw && bestRun < 4) continue;
+    if (holdsNuts(hero, board)) continue;
+
+    const live = unseen(hero, board);
+    const outs = live.filter(c => holdsNuts(hero, [...board, c]));
+    if (outs.length < 2 || outs.length > 16) continue;
+
+    const n = outs.length;
+    const spread = [-5, -3, -2, 2, 3, 4, 6].sort(() => rng() - 0.5);
+    const choices = new Set<number>([n]);
+    for (const d of spread) {
+      if (choices.size === 4) break;
+      if (n + d >= 0) choices.add(n + d);
+    }
+    const options = [...choices].sort((a, b) => a - b);
+    const pct = Math.round((n / live.length) * 100);
+    return {
+      kind: 'outs',
+      prompt: 'One card to come. How many river cards give you the nuts?',
+      hero, board,
+      options: options.map(String),
+      answer: options.indexOf(n),
+      headline: `${n} nut outs`,
+      explanation: `${n} of the ${live.length} unseen cards make your hand unbeatable, about ${pct}% of the time. In Omaha, cards that only improve you to a second-best hand are not real outs: they cost you the most when they hit.`,
+      reveal: { label: 'Your nut outs', cards: outs.sort((a, b) => b - a) },
+    };
+  }
+}
+
 function preflopDrill(rng: Rng): Drill {
   const samples = 1500;
   for (;;) {
@@ -311,6 +369,7 @@ function preflopDrill(rng: Rng): Drill {
 export function generateDrill(kind: DrillKind, rng: Rng = Math.random): Drill {
   switch (kind) {
     case 'nuts': return nutsDrill(rng);
+    case 'outs': return outsDrill(rng);
     case 'equity': return equityDrill(rng);
     case 'price': return priceDrill(rng);
     case 'preflop': return preflopDrill(rng);
@@ -320,7 +379,7 @@ export function generateDrill(kind: DrillKind, rng: Rng = Math.random): Drill {
 export type DrillStats = Record<DrillKind, { correct: number; total: number }>;
 
 export function emptyDrillStats(): DrillStats {
-  return { nuts: { correct: 0, total: 0 }, equity: { correct: 0, total: 0 }, price: { correct: 0, total: 0 }, preflop: { correct: 0, total: 0 } };
+  return { nuts: { correct: 0, total: 0 }, outs: { correct: 0, total: 0 }, equity: { correct: 0, total: 0 }, price: { correct: 0, total: 0 }, preflop: { correct: 0, total: 0 } };
 }
 
 /** The drill with the lowest accuracy once it has enough attempts to judge, else null. */

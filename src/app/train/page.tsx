@@ -17,6 +17,7 @@ type Mode = DrillKind | 'mixed' | 'review';
 
 const DRILL_INFO: Record<DrillKind, { name: string; teaches: string }> = {
   nuts: { name: 'Nuts', teaches: 'Know when your hand can still be beaten' },
+  outs: { name: 'Outs', teaches: 'Count only the cards that give you the nuts' },
   equity: { name: 'Equity', teaches: 'Judge who is really ahead on the flop' },
   price: { name: 'Price', teaches: 'Count outs and compare them to the bet' },
   preflop: { name: 'Preflop', teaches: 'Tell good starting hands from pretty ones' },
@@ -167,7 +168,7 @@ export default function TrainPage() {
         </div>
 
         {/* Drill picker with per-skill accuracy */}
-        <div className="mt-3 grid grid-cols-5 gap-1.5">
+        <div className="mt-3 grid grid-cols-6 gap-1">
           {(['mixed', ...DRILL_KINDS] as (DrillKind | 'mixed')[]).map(m => {
             const s = m === 'mixed' ? null : stats[m];
             const active = mode === m;

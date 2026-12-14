@@ -59,7 +59,7 @@ describe('generateDrill', () => {
   for (const kind of DRILL_KINDS) {
     it(`deals a legal, self-consistent ${kind} drill`, () => {
       const rng = seeded(kind.length * 977);
-      for (let n = 0; n < (kind === 'preflop' ? 2 : 6); n++) {
+      for (let n = 0; n < (kind === 'preflop' ? 2 : kind === 'outs' ? 3 : 6); n++) {
         const d = generateDrill(kind, rng);
         const cards = [...d.hero, ...(d.villain ?? []), ...d.board];
         expect(new Set(cards).size).toBe(cards.length);
@@ -69,6 +69,18 @@ describe('generateDrill', () => {
 
         if (kind === 'nuts') {
           expect(d.answer).toBe(Math.min(nutStanding(d.hero, d.board).betterHands, 2));
+        }
+        if (kind === 'outs') {
+          expect(d.board).toHaveLength(4);
+          const seen = new Set(cards);
+          const outs = new Set(d.reveal!.cards);
+          expect(d.options[d.answer]).toBe(String(outs.size));
+          expect(new Set(d.options).size).toBe(4);
+          // Every listed out makes the nuts, and no other river card does.
+          for (let c = 0; c < 52; c++) {
+            if (seen.has(c)) continue;
+            expect(nutStanding(d.hero, [...d.board, c]).betterHands === 0).toBe(outs.has(c));
+          }
         }
         if (kind === 'equity') {
           const eq = exactEquity(d.hero, d.villain!, d.board);
@@ -87,7 +99,7 @@ describe('generateDrill', () => {
           }
         }
       }
-    });
+    }, 30_000);
   }
 });
 

@@ -9,9 +9,11 @@ A Pot-Limit Omaha and Texas Hold'em trainer with a phone-first graphical table. 
 - **Play** (`/play`): heads-up or multiway against AI with a turn timer, hand history, and an optional AI coach that grades each decision. Opponents default to **Shark**, which plays by equity and pot odds, raises its strong hands, and bluffs in position; pick Regular or Fish for an easier table.
 - **Range Academy** (`/ranges`): explore, drill, and learn preflop opening ranges by position on a hand matrix with a scorecard.
 - **Coach** (on the Play table): grades every decision you make against the AI using equity and pot odds, with no API key needed. Each hand ends with a review, mistakes are saved to Hand History, and your leaks are totalled with a link to the drill that fixes them. Switch the Coach on for a live read before you act. With `ANTHROPIC_API_KEY` set, an AI coach adds written reasoning.
+- **Session summary** (on the Play table): tap Exit to see the session in big blinds, how many decisions the coach graded, and a link to fix the mistakes it found.
+- **Avatars, sound and haptics**: pick an avatar for the table (AI seats get their own). Optional table sounds and a vibration when it is your turn; the switch is on the setup and lobby screens.
 - **Fix my mistakes** (on Drills): every decision the coach marks as a mistake is saved and comes back as a question. Answer it right and it leaves the list.
 - **Results** (on Hand History): a running graph of big blinds won against the AI, with win rate per 100 hands.
-- **Omaha Drills** (`/train`): endless generated PLO spots graded with exact maths. Four drills: reading the nuts, flop equity, pot odds from counted outs, and preflop hand strength. Accuracy is tracked per drill and mixed practice deals more of your weakest one.
+- **Omaha Drills** (`/train`): endless generated PLO spots graded with exact maths. Five drills: reading the nuts, counting nut outs, flop equity, pot odds from counted outs, and preflop hand strength. Accuracy is tracked per drill and mixed practice deals more of your weakest one.
 - **Quiz** (`/quiz`): scenario-based decision quiz.
 - **Equity** (`/equity`): Monte Carlo equity calculator for Hold'em and PLO.
 - **History** (`/history`): replay past hands.

@@ -14,6 +14,10 @@ import { ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { ActionType } from '@/engine/types';
 import { Verdict } from '@/engine/coach';
 import { track } from '@/lib/usage';
+import { loadAvatar, saveAvatar } from '@/lib/avatars';
+import { AvatarPicker, PlayerAvatar, SoundSwitch } from '@/components/ui/PlayerAvatar';
+import { setSoundEnabled, soundEnabled } from '@/lib/sound';
+import { useTableFeedback } from '@/hooks/useTableFeedback';
 
 type Screen = 'lobby' | 'room' | 'playing';
 
@@ -34,6 +38,9 @@ export default function MultiplayerPage() {
   const [copied, setCopied] = useState(false);
   const [showStandings, setShowStandings] = useState(false);
   const [showCoach, setShowCoach] = useState(false);
+  const [avatar, setAvatar] = useState(1);
+  const [sound, setSound] = useState(false);
+  useTableFeedback(mp.gameState, mp.mySeatIndex ?? undefined, mp.isPlayerTurn);
   // The coach grades your decisions privately; nobody else at the table sees it.
   const maths = useMathCoach();
   const [lastReview, setLastReview] = useState<{ hand: number; review: Verdict[] } | null>(null);
@@ -46,6 +53,8 @@ export default function MultiplayerPage() {
       // Read after mount so the server-rendered markup still matches.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setPlayerName(saved);
+      setAvatar(loadAvatar());
+      setSound(soundEnabled());
     } catch { /* storage unavailable */ }
     const room = new URLSearchParams(window.location.search).get('room');
     if (room) setJoinCode(room.toUpperCase().slice(0, 6));
@@ -128,13 +137,13 @@ export default function MultiplayerPage() {
       maxPlayers: 6,
       aiCount,
       aiDifficulty,
-    }, playerName.trim());
+    }, playerName.trim(), avatar);
   }
 
   function handleJoinRoom() {
     if (!playerName.trim() || !joinCode.trim()) return;
     rememberName();
-    mp.joinRoom(joinCode.trim(), playerName.trim());
+    mp.joinRoom(joinCode.trim(), playerName.trim(), avatar);
   }
 
   function handleLeave() {
@@ -187,6 +196,13 @@ export default function MultiplayerPage() {
               placeholder="Enter your name..."
               className="w-full h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3.5 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-accent"
             />
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mt-4 mb-3 block">
+              Your Avatar
+            </label>
+            <AvatarPicker value={avatar} onChange={a => { setAvatar(a); saveAvatar(a); }} />
+            <div className="mt-4 border-t border-white/[0.07] pt-3.5">
+              <SoundSwitch on={sound} onChange={on => { setSound(on); setSoundEnabled(on); }} />
+            </div>
           </div>
 
           {/* Create Room */}
@@ -372,9 +388,7 @@ export default function MultiplayerPage() {
               {mp.roomState.players.map(p => (
                 <div key={p.seatIndex} className="flex items-center justify-between py-2 px-2.5 rounded-xl bg-[#0a0d11]/70">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-[radial-gradient(circle_at_30%_25%,#3a444f,#151a20_70%)] ring-1 ring-accent/70 flex items-center justify-center text-sm font-display font-semibold text-accent">
-                      {p.name.charAt(0)}
-                    </div>
+                    <PlayerAvatar avatar={p.avatar} name={p.name} size={32} />
                     <span className="text-sm font-semibold text-white">{p.name}</span>
                     {p.isHost && <span className="text-[9px] font-bold text-[#02130f] bg-accent px-1.5 py-0.5 rounded-full uppercase tracking-wider">Host</span>}
                   </div>
@@ -689,6 +703,7 @@ export default function MultiplayerPage() {
                 {standings.map((s, i) => (
                   <div key={s.seatIndex} className={`flex items-center gap-3 rounded-xl px-3 py-2 ${!s.isAI && s.seatIndex === mp.mySeatIndex ? 'bg-accent/10 ring-1 ring-accent/40' : 'bg-[#0a0d11]/70'}`}>
                     <span className="w-5 text-center font-display text-sm font-bold text-white/45">{i + 1}</span>
+                    <PlayerAvatar avatar={s.avatar} name={s.name} size={32} />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-white truncate">
                         {s.name}

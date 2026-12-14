@@ -43,8 +43,29 @@ test('checking down wins at showdown and the next hand deals', async ({ page }) 
 test('losing at showdown names the winner and their hand', async ({ page }) => {
   await startSeeded(page, 1);
   await checkDown(page);
-  await expect(page.getByText('AI Regular 2 wins with Two Pair, Queens and Nines')).toBeVisible();
+  await expect(page.getByText('Blaze wins with Two Pair, Queens and Nines')).toBeVisible();
   await expect(page.getByText('You lost $10')).toBeVisible();
+});
+
+test('leaving the table sums up the session', async ({ page }) => {
+  await startSeeded(page, 1);
+  await checkDown(page);
+  await page.getByRole('button', { name: 'Exit' }).click();
+  const summary = page.getByTestId('session-summary');
+  await expect(summary).toContainText('\u22121.0');
+  await expect(summary).toContainText('big blinds');
+  await expect(summary.getByText('Hands').locator('..')).toContainText('1');
+  await summary.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('button', { name: 'Start Game' })).toBeVisible();
+});
+
+test('the avatar picked at setup is the one shown at the table', async ({ page }) => {
+  await page.goto('/play?seed=1');
+  await page.getByRole('radio', { name: 'Crown' }).click();
+  await page.getByRole('button', { name: 'Start Game' }).click();
+  await expect(page.locator('[aria-label$="(Crown)"]')).toHaveCount(1);
+  // AI seats get avatars of their own, never the player's.
+  await expect(page.locator('[aria-label*="Blaze ("]')).toBeVisible();
 });
 
 test('folding to a turn bet forfeits only the big blind', async ({ page }) => {

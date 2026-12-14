@@ -37,6 +37,8 @@ export interface PlayerState {
   totalBetThisHand: number;
   isHuman: boolean;
   aiDifficulty?: 'fish' | 'regular' | 'shark';
+  /** Which avatar the player shows at the table (index into the avatar set). */
+  avatar?: number;
 }
 
 export interface GameState {

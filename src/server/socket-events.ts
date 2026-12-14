@@ -72,9 +72,9 @@ export function setupSocketHandlers(io: Server): void {
       if (result.error) socket.emit('error', result.error);
     });
 
-    socket.on('create-room', (config: RoomConfig, name: string, token?: string) => {
+    socket.on('create-room', (config: RoomConfig, name: string, token?: string, avatar?: number) => {
       const room = manager.createRoom(config, socket.id);
-      const result = room.join(socket.id, name, cleanToken(token));
+      const result = room.join(socket.id, name, cleanToken(token), avatar);
       if ('error' in result) {
         socket.emit('error', result.error);
         return;
@@ -84,7 +84,7 @@ export function setupSocketHandlers(io: Server): void {
       io.to(room.id).emit('room-state', room.getRoomState());
     });
 
-    socket.on('join-room', (code: string, name: string, token?: string) => {
+    socket.on('join-room', (code: string, name: string, token?: string, avatar?: number) => {
       const room = manager.getRoom(code);
       if (!room) {
         socket.emit('error', 'Room not found');
@@ -93,7 +93,7 @@ export function setupSocketHandlers(io: Server): void {
       // Already seated here from this browser: take the seat back instead of a second one.
       if (reclaim(code, cleanToken(token))) return;
 
-      const result = room.join(socket.id, name, cleanToken(token));
+      const result = room.join(socket.id, name, cleanToken(token), avatar);
       if ('error' in result) {
         socket.emit('error', result.error);
         return;

@@ -22,6 +22,7 @@ interface RoomPlayerInfo {
   isReady: boolean;
   isHost: boolean;
   connected: boolean;
+  avatar?: number;
 }
 
 export interface Standing {
@@ -29,6 +30,7 @@ export interface Standing {
   name: string;
   isAI: boolean;
   connected: boolean;
+  avatar?: number;
   chips: number;
   buyIns: number;
   net: number;
@@ -94,8 +96,8 @@ export interface UseMultiplayerReturn {
   validActions: ReturnType<typeof getValidActions>;
   turnTimer: TurnTimer | null;
   error: string | null;
-  createRoom: (config: RoomConfig, name: string) => void;
-  joinRoom: (code: string, name: string) => void;
+  createRoom: (config: RoomConfig, name: string, avatar?: number) => void;
+  joinRoom: (code: string, name: string, avatar?: number) => void;
   leaveRoom: () => void;
   toggleReady: () => void;
   startGame: () => void;
@@ -186,20 +188,20 @@ export function useMultiplayer(): UseMultiplayerReturn {
     };
   }, []);
 
-  const createRoom = useCallback((config: RoomConfig, name: string) => {
+  const createRoom = useCallback((config: RoomConfig, name: string, avatar?: number) => {
     const socket = getSocket();
     setChatMessages([]);
     setGameState(null);
     storeRoom(null);
-    socket.emit('create-room', config, name, playerToken());
+    socket.emit('create-room', config, name, playerToken(), avatar);
   }, [getSocket]);
 
-  const joinRoom = useCallback((code: string, name: string) => {
+  const joinRoom = useCallback((code: string, name: string, avatar?: number) => {
     const socket = getSocket();
     setChatMessages([]);
     setGameState(null);
     storeRoom(null);
-    socket.emit('join-room', code.toUpperCase(), name, playerToken());
+    socket.emit('join-room', code.toUpperCase(), name, playerToken(), avatar);
   }, [getSocket]);
 
   const leaveRoom = useCallback(() => {

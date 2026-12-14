@@ -18,7 +18,7 @@ test('a drill can be answered, explained and replaced with a new one', async ({ 
 
 test('each drill type deals a spot and progress survives a reload', async ({ page }) => {
   await page.goto('/train');
-  for (const name of ['Nuts', 'Equity', 'Price', 'Preflop']) {
+  for (const name of ['Nuts', 'Outs', 'Equity', 'Price', 'Preflop']) {
     await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     await expect(page.getByTestId('drill-card')).toContainText(name, { timeout: 20_000 });
     await expect(page.getByTestId('drill-option').first()).toBeEnabled({ timeout: 20_000 });
@@ -26,7 +26,7 @@ test('each drill type deals a spot and progress survives a reload', async ({ pag
     await expect(page.getByTestId('drill-feedback')).toBeVisible();
   }
   await page.reload();
-  await expect(page.getByText('Answered', { exact: true }).locator('..')).toContainText('4');
+  await expect(page.getByText('Answered', { exact: true }).locator('..')).toContainText('5');
 });
 
 test('mistakes from real hands come back as drills and clear when fixed', async ({ page }) => {

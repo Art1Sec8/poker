@@ -8,6 +8,7 @@ import { findBestHand } from '@/engine/best-hand';
 import { handCategoryName } from '@/engine/hand-evaluator';
 import { CardGroup, PlayingCard } from '@/components/ui/PlayingCard';
 import { ChipStack } from '@/components/play/Chips';
+import { PlayerAvatar } from '@/components/ui/PlayerAvatar';
 
 interface PokerTableProps {
   state: GameState;
@@ -314,20 +315,11 @@ function WinBadge({ amount }: { amount: number }) {
 }
 
 function Avatar({ player, size, isDealer, timer, timerTotal = 30 }: { player: PlayerState; size: number; isDealer: boolean; timer: number | null; timerTotal?: number }) {
-  const ring = AVATAR_RINGS[player.id % AVATAR_RINGS.length];
   const r = size / 2 - 2;
   const circ = 2 * Math.PI * r;
   return (
-    <div
-      className="relative shrink-0 rounded-full flex items-center justify-center font-display font-semibold"
-      style={{
-        width: size, height: size, fontSize: size * 0.4,
-        background: 'radial-gradient(circle at 30% 25%, #3a444f, #151a20 70%)',
-        boxShadow: `0 0 0 1.5px ${ring}, 0 0 0 3.5px #0a0d11, 0 6px 14px rgba(0,0,0,0.7)`,
-        color: ring,
-      }}
-    >
-      {player.name.charAt(0).toUpperCase()}
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <PlayerAvatar avatar={player.avatar} name={player.name} size={size} fallbackColor={AVATAR_RINGS[player.id % AVATAR_RINGS.length]} />
       {isDealer && (
         <div className="absolute -left-2 -top-1 z-20 w-[18px] h-[18px] rounded-full bg-white text-[#0a0d11] text-[9px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(255,255,255,0.5)]" title="Dealer">
           D

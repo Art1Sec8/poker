@@ -7,6 +7,7 @@ import { AI_ACTION_DELAY, STREET_DELAY, applyStep, nextStep } from '../engine/ai
 import { applyAction, getValidActions } from '../engine/betting';
 import { createAIPlayer, AIPlayer } from '../engine/ai/ai-player';
 import { sanitizeForPlayer } from '../engine/state-sanitizer';
+import { AI_NAMES, freeAvatars, validAvatar } from '../lib/avatars';
 
 export interface RoomPlayer {
   socketId: string;
@@ -16,6 +17,7 @@ export interface RoomPlayer {
   /** Stable id the player's browser keeps, so a reloaded or sleeping phone can reclaim its seat. */
   token: string;
   connected: boolean;
+  avatar?: number;
 }
 
 export interface RoomConfig {
@@ -35,7 +37,6 @@ interface ChatMessage {
 }
 
 export const TURN_TIMER_SECONDS = 45;
-const AI_NAMES = ['Ace', 'Blaze', 'Cleo', 'Dex', 'Echo'];
 // After a hand ends, wait this long (so players can see the showdown) then deal
 // the next hand automatically — no one has to click "Deal Next Hand".
 const AUTO_DEAL_DELAY_MS = 4000;
@@ -53,6 +54,7 @@ export class ServerGameRoom {
   chipCounts: Map<number, number> = new Map(); // seatIndex -> chips (persisted between hands)
   buyIns: Map<number, number> = new Map(); // seatIndex -> number of buy-ins taken
   private aiNames: Map<number, string> = new Map();
+  private aiAvatars: Map<number, number> = new Map();
   private turnTimer: NodeJS.Timeout | null = null;
   private autoDealTimer: NodeJS.Timeout | null = null;
   private aiTimer: NodeJS.Timeout | null = null;
@@ -77,7 +79,7 @@ export class ServerGameRoom {
     return true;
   }
 
-  join(socketId: string, name: string, token = ''): { seatIndex: number } | { error: string } {
+  join(socketId: string, name: string, token = '', avatar?: number): { seatIndex: number } | { error: string } {
     if (this.players.size >= this.config.maxPlayers) {
       return { error: 'Room is full' };
     }
@@ -90,7 +92,7 @@ export class ServerGameRoom {
     let seat = 0;
     while (taken.has(seat)) seat++;
 
-    const player: RoomPlayer = { socketId, name, seatIndex: seat, isReady: false, token, connected: true };
+    const player: RoomPlayer = { socketId, name, seatIndex: seat, isReady: false, token, connected: true, avatar: validAvatar(avatar) };
     this.players.set(socketId, player);
     this.chipCounts.set(seat, this.config.buyIn);
     this.buyIns.set(seat, 1);
@@ -209,6 +211,8 @@ export class ServerGameRoom {
         this.buyIns.set(aiSeatIndex, 1);
         this.chipCounts.set(aiSeatIndex, this.config.buyIn);
         this.aiNames.set(aiSeatIndex, AI_NAMES[i % AI_NAMES.length]);
+        const taken = [...[...this.players.values()].map(p => p.avatar), ...this.aiAvatars.values()];
+        this.aiAvatars.set(aiSeatIndex, freeAvatars(taken, 1)[0]);
       } else if ((this.chipCounts.get(aiSeatIndex) ?? 0) <= 0) {
         // AI seats top up on their own so the table never runs dry.
         this.chipCounts.set(aiSeatIndex, this.config.buyIn);
@@ -226,6 +230,7 @@ export class ServerGameRoom {
       allPlayers.push({
         id: rp.seatIndex,
         name: rp.name,
+        avatar: rp.avatar,
         chips: this.chipCounts.get(rp.seatIndex) ?? this.config.buyIn,
         isHuman: true,
         isSittingOut: false,
@@ -236,6 +241,7 @@ export class ServerGameRoom {
       allPlayers.push({
         id: seatIdx,
         name: this.aiNames.get(seatIdx) ?? 'AI',
+        avatar: this.aiAvatars.get(seatIdx),
         chips: this.chipCounts.get(seatIdx) ?? this.config.buyIn,
         isHuman: false,
         isSittingOut: false,
@@ -432,14 +438,14 @@ export class ServerGameRoom {
   }
 
   private standings() {
-    const row = (seatIndex: number, name: string, isAI: boolean, connected: boolean) => {
+    const row = (seatIndex: number, name: string, isAI: boolean, connected: boolean, avatar?: number) => {
       const chips = this.chipCounts.get(seatIndex) ?? this.config.buyIn;
       const buyIns = this.buyIns.get(seatIndex) ?? 1;
-      return { seatIndex, name, isAI, connected, chips, buyIns, net: chips - buyIns * this.config.buyIn };
+      return { seatIndex, name, isAI, connected, avatar, chips, buyIns, net: chips - buyIns * this.config.buyIn };
     };
     return [
-      ...[...this.players.values()].map(p => row(p.seatIndex, p.name, false, p.connected)),
-      ...[...this.aiNames.entries()].map(([seat, name]) => row(seat, name, true, true)),
+      ...[...this.players.values()].map(p => row(p.seatIndex, p.name, false, p.connected, p.avatar)),
+      ...[...this.aiNames.entries()].map(([seat, name]) => row(seat, name, true, true, this.aiAvatars.get(seat))),
     ].sort((a, b) => b.net - a.net);
   }
 
@@ -453,6 +459,7 @@ export class ServerGameRoom {
         isReady: p.isReady,
         isHost: p.socketId === this.hostSocketId,
         connected: p.connected,
+        avatar: p.avatar,
       })),
       standings: this.standings(),
       aiCount: this.config.aiCount,

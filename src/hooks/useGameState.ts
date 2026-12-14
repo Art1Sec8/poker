@@ -7,6 +7,7 @@ import {
 import { createNewHand, getNextPlayerIndex } from '@/engine/game-state';
 import { applyAction, getValidActions } from '@/engine/betting';
 import { createAIPlayer, AIPlayer } from '@/engine/ai/ai-player';
+import { AI_NAMES, freeAvatars } from '@/lib/avatars';
 import { AI_ACTION_DELAY, STREET_DELAY, applyStep, nextStep, runAITurns } from '@/engine/ai/step';
 
 interface GameConfig {
@@ -17,6 +18,8 @@ interface GameConfig {
   aiSeats: { difficulty: 'fish' | 'regular' | 'shark' | 'random' }[];
   /** Show AI actions one at a time with a short pause. On unless set to false. */
   paced?: boolean;
+  /** The human player's avatar. */
+  avatar?: number;
 }
 
 interface SessionStats {
@@ -235,14 +238,16 @@ export function useGameState(): UseGameStateReturn {
     clearTimer();
     setHandResult(null);
 
+    const aiAvatars = freeAvatars([config.avatar], config.aiSeats.length);
     const players: Omit<PlayerState, 'holeCards' | 'currentBet' | 'totalBetThisHand' | 'isActive' | 'position'>[] = [
-      { id: 0, name: 'You', chips: config.buyIn, isHuman: true, isSittingOut: false },
+      { id: 0, name: 'You', chips: config.buyIn, isHuman: true, isSittingOut: false, avatar: config.avatar },
       ...config.aiSeats.map((seat, i) => ({
         id: i + 1,
-        name: `AI ${seat.difficulty.charAt(0).toUpperCase() + seat.difficulty.slice(1)} ${i + 1}`,
+        name: AI_NAMES[i % AI_NAMES.length],
         chips: config.buyIn,
         isHuman: false,
         isSittingOut: false,
+        avatar: aiAvatars[i],
         aiDifficulty: seat.difficulty === 'random' ? undefined : seat.difficulty as 'fish' | 'regular' | 'shark',
       })),
     ];
