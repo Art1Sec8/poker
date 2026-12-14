@@ -566,7 +566,7 @@ export default function MultiplayerPage() {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 25 }}
-            className="fixed bottom-0 left-0 right-0 z-50 glass rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
+            className="fixed bottom-0 left-0 right-0 z-50 rounded-t-3xl border-t border-white/12 bg-[#0d1116] shadow-[0_-20px_60px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)]"
           >
             <div className="max-w-lg mx-auto p-4">
               <div className="flex items-center justify-between mb-2">
@@ -608,7 +608,7 @@ export default function MultiplayerPage() {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 25 }}
-            className="fixed bottom-0 left-0 right-0 z-50 glass rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
+            className="fixed bottom-0 left-0 right-0 z-50 rounded-t-3xl border-t border-white/12 bg-[#0d1116] shadow-[0_-20px_60px_rgba(0,0,0,0.7)] pb-[env(safe-area-inset-bottom)]"
             data-testid="standings"
           >
             <div className="max-w-lg mx-auto p-4">

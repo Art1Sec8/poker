@@ -258,6 +258,8 @@ export class ServerGameRoom {
     newState = this.processAITurns(newState);
     this.gameState = newState;
 
+    // Seats (and AI names) can change between hands; keep the standings current.
+    this.io.to(this.id).emit('room-state', this.getRoomState());
     this.broadcastGameState();
     // A hand can resolve immediately (e.g. everyone but one folds during AI
     // processing) — auto-deal the next one rather than stalling.

@@ -28,3 +28,40 @@ test('each drill type deals a spot and progress survives a reload', async ({ pag
   await page.reload();
   await expect(page.getByText('Answered', { exact: true }).locator('..')).toContainText('4');
 });
+
+test('mistakes from real hands come back as drills and clear when fixed', async ({ page }) => {
+  // A flush draw facing a pot-sized river bet that was called: the fix is to fold.
+  const mistake = {
+    id: 'seeded', time: 1, suggested: 'fold', action: 'Call $100',
+    title: 'Called without the price', detail: 'You needed 33% and had about 10%.',
+    spot: { variant: 'plo', street: 'river', hero: [48, 44, 1, 5], board: [51, 38, 26, 13, 2], pot: 200, toCall: 100, opponents: 1, aggressors: 1 },
+  };
+  await page.addInitScript(m => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('poker-mistakes', JSON.stringify([m]));
+      sessionStorage.setItem('seeded', '1');
+    }
+  }, mistake);
+  await page.goto('/train?mode=review');
+
+  await expect(page.getByTestId('drill-prompt')).toContainText('From your own hands');
+  await expect(page.getByTestId('review-mode')).toContainText('1 spot');
+  await page.getByTestId('drill-option').filter({ hasText: 'Fold' }).click();
+  await expect(page.getByTestId('drill-feedback')).toContainText('Correct');
+  await expect(page.getByTestId('drill-feedback')).toContainText('Call $100');
+
+  await page.getByTestId('drill-next').click();
+  await expect(page.getByTestId('drill-card')).toContainText('All fixed');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('poker-mistakes') || '[]').length)).toBe(0);
+});
+
+test('history shows results over time', async ({ page }) => {
+  await page.addInitScript(() => {
+    const results = Array.from({ length: 30 }, (_, i) => ({ t: i, net: i % 3 === 0 ? 60 : -10, bb: 10, variant: 'plo' }));
+    localStorage.setItem('poker-results', JSON.stringify(results));
+  });
+  await page.goto('/history');
+  const card = page.getByTestId('results-card');
+  await expect(card).toContainText('30 hands');
+  await expect(card).toContainText('+40 bb');
+});

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActionType, GameState } from '@/engine/types';
 import { Advice, DecisionSpot, SpotRead, Verdict, advise, gradeDecision, readSpot, spotFromState } from '@/engine/coach';
 import { recordVerdict } from '@/lib/leaks';
+import { saveMistake } from '@/lib/mistakes';
 
 export interface LiveRead { read: SpotRead; action: Advice; reason: string }
 
@@ -70,6 +71,7 @@ export function useMathCoach() {
     ask(spot).then(read => {
       const verdict = gradeDecision(spot, read, { type, amount });
       recordVerdict(verdict);
+      saveMistake(spot, verdict);
       if (handRef.current !== hand) return;
       setReview(prev => [...prev, { ...verdict, order }].sort((a, b) => a.order - b.order));
     });

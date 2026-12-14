@@ -7,6 +7,9 @@ import { CardGroup } from '@/components/ui/PlayingCard';
 import { LeakReport, ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { LeakTotals, Verdict, emptyLeakTotals } from '@/engine/coach';
 import { clearLeaks, loadLeaks } from '@/lib/leaks';
+import { clearMistakes, loadMistakes } from '@/lib/mistakes';
+import { HandResult, clearResults, loadResults } from '@/lib/results';
+import { ResultsCard } from '@/components/play/ResultsCard';
 
 interface SavedHand {
   timestamp: number;
@@ -33,12 +36,16 @@ export default function HistoryPage() {
   const [hands, setHands] = useState<SavedHand[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [leaks, setLeaks] = useState<LeakTotals>(emptyLeakTotals);
+  const [mistakeCount, setMistakeCount] = useState(0);
+  const [results, setResults] = useState<HandResult[]>([]);
 
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem('poker-hand-history') || '[]');
       setHands(stored.reverse()); // newest first
       setLeaks(loadLeaks());
+      setMistakeCount(loadMistakes().length);
+      setResults(loadResults());
     } catch {
       setHands([]);
     }
@@ -47,6 +54,10 @@ export default function HistoryPage() {
   function handleClear() {
     localStorage.removeItem('poker-hand-history');
     clearLeaks();
+    clearMistakes();
+    clearResults();
+    setMistakeCount(0);
+    setResults([]);
     setLeaks(emptyLeakTotals());
     setHands([]);
     setSelectedIndex(null);
@@ -98,7 +109,8 @@ export default function HistoryPage() {
         {/* Hand list */}
         {selectedIndex === null && (
           <div className="space-y-2">
-            {hands.length > 0 && <LeakReport totals={leaks} />}
+            <ResultsCard results={results} />
+            {hands.length > 0 && <LeakReport totals={leaks} mistakes={mistakeCount} />}
             {hands.length === 0 ? (
               <div className="glass rounded-[14px] p-8 text-center">
                 <div className="text-2xl mb-2">📜</div>

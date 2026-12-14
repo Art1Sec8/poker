@@ -14,7 +14,8 @@ export type DrillKind = 'nuts' | 'equity' | 'price' | 'preflop';
 export const DRILL_KINDS: DrillKind[] = ['nuts', 'equity', 'price', 'preflop'];
 
 export interface Drill {
-  kind: DrillKind;
+  /** 'review' is a spot replayed from the player's own hands. */
+  kind: DrillKind | 'review';
   prompt: string;
   hero: Card[];
   /** A second hand shown face up (the opponent, or "Hand B"). */

@@ -61,7 +61,7 @@ export function ReviewList({ review, startOpen = false }: { review: Verdict[]; s
 const DRILL_NAMES = { price: 'Price', equity: 'Equity', nuts: 'Nuts', preflop: 'Preflop' };
 
 /** What the coach has seen across the player's real hands, with the drill that fixes the biggest leak. */
-export function LeakReport({ totals }: { totals: LeakTotals }) {
+export function LeakReport({ totals, mistakes = 0 }: { totals: LeakTotals; mistakes?: number }) {
   if (totals.decisions === 0) {
     return (
       <div className="glass rounded-[14px] p-3.5">
@@ -104,6 +104,13 @@ export function LeakReport({ totals }: { totals: LeakTotals }) {
             );
           })}
         </ul>
+      )}
+
+      {mistakes > 0 && (
+        <Link href="/train?mode=review" className="mt-3 flex items-center justify-between rounded-[10px] border border-crimson/40 bg-crimson/[0.07] px-2.5 py-2 text-[11px] font-semibold text-white/85">
+          <span>Fix my mistakes</span>
+          <span className="font-mono text-white/50">{mistakes} spot{mistakes === 1 ? '' : 's'} to replay →</span>
+        </Link>
       )}
 
       {worst && (

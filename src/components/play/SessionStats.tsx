@@ -36,43 +36,24 @@ export function SessionStats({ stats, isOpen, onToggle }: SessionStatsProps) {
         <Icon name="stats" size={18} />
       </button>
 
-      {/* Stats panel */}
+      {/* Stats strip: sits in the header so it never covers the table */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, x: 200 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 200 }}
-            className="fixed top-14 right-4 z-40 w-56 glass rounded-[14px] p-4"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            data-testid="session-stats"
+            className={`fixed top-1.5 left-[92px] right-[108px] z-40 h-11 rounded-[12px] bg-[#0a0d11] border flex items-center justify-around px-1 ${
+              tiltLevel === 'high' ? 'border-crimson/70' : tiltLevel === 'medium' ? 'border-[#e9c98a]/60' : 'border-white/12'
+            }`}
+            title={tiltLevel === 'low' ? undefined : 'Mistakes are stacking up. Consider a short break.'}
           >
-            <h3 className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3">
-              Session Stats
-            </h3>
-
-            <div className="space-y-2">
-              <StatRow label="Hands" value={`${stats.handsPlayed}`} />
-              <StatRow label="Win Rate" value={`${winRate}%`} />
-              <StatRow label="VPIP" value={`${vpipPct}%`} hint="Voluntarily Put $ In Pot" />
-              <StatRow label="PFR" value={`${pfrPct}%`} hint="Preflop Raise %" />
-              <StatRow label="AF" value={af} hint="Aggression Factor" />
-            </div>
-
-            {/* Tilt meter */}
-            {stats.consecutiveMistakes >= 3 && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className={`mt-3 p-2 rounded-lg text-xs font-semibold text-center ${
-                  tiltLevel === 'high'
-                    ? 'bg-red-900/40 text-red-300 border border-red-500/30'
-                    : 'bg-yellow-900/40 text-yellow-300 border border-yellow-500/30'
-                }`}
-              >
-                {tiltLevel === 'high'
-                  ? '🔥 You may be tilting. Take a 5-minute break.'
-                  : '⚠️ Careful — mistakes are stacking up.'}
-              </motion.div>
-            )}
+            <StatCell label="Hands" value={`${stats.handsPlayed}`} />
+            <StatCell label="Won" value={`${winRate}%`} />
+            <StatCell label="VPIP" value={`${vpipPct}%`} hint="How often you put chips in before the flop" />
+            <StatCell label="PFR" value={`${pfrPct}%`} hint="How often you raise before the flop" />
+            <StatCell label="AF" value={af} hint="Bets and raises per call" />
           </motion.div>
         )}
       </AnimatePresence>
@@ -80,11 +61,11 @@ export function SessionStats({ stats, isOpen, onToggle }: SessionStatsProps) {
   );
 }
 
-function StatRow({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function StatCell({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="flex justify-between items-center" title={hint}>
-      <span className="text-[11px] text-mist/50">{label}</span>
-      <span className="text-sm font-bold text-accent">{value}</span>
+    <div className="text-center leading-none" title={hint}>
+      <div className="font-mono text-[12px] font-semibold text-accent">{value}</div>
+      <div className="mt-1 text-[7px] font-semibold uppercase tracking-wider text-white/45">{label}</div>
     </div>
   );
 }
