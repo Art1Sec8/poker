@@ -41,6 +41,7 @@ npm run dev:server     # Next.js + socket.io on http://localhost:3000
 | `ANTHROPIC_API_KEY` | The AI coach (`/api/coach`). Everything else works without it. |
 | `PORT` | Server port, defaults to 3000. |
 | `COACH_FEED_ENABLED` | Set to `1` to allow the local coaching feed (`/api/coach-feed`) in a production build. Off by default. |
+| `HOST` | Addresses to listen on, comma-separated (for example `127.0.0.1,192.168.1.107`). Leave unset to listen on every address. Set it when another program already holds the port on one address, such as Tailscale serve on the tailnet address. |
 | `USAGE_STATS` | Set to `1` to record private usage stats (page views, load times, feature use, errors) to `usage.jsonl` on the server, shown at `/stats`. Nothing leaves the server, and no names, cards or chat are recorded. Off by default. |
 
 ## Tests
