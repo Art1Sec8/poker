@@ -129,19 +129,22 @@ export function questionFrom(solution: Solution, seat: Seat, rng: Rng = Math.ran
   }
 
   // Deal the player a hand from their range.
+  return questionAt(solution, seat, node, Math.floor(rng() * spot.ranges[seat].length), story);
+}
+
+/** The question for one hand of `seat`'s range at a given decision. */
+export function questionAt(solution: Solution, seat: Seat, node: DecisionNode, hero: number, story: string): TrainerSpot {
+  const { spot } = solution;
   const range = spot.ranges[seat];
-  const hero = Math.floor(rng() * range.length);
   const other = (1 - seat) as Seat;
+  const rangeFreq = rangeFrequencies(solution, node.id);
   const options: TrainerOption[] = node.actions.map((action, a) => ({
     label: actionLabel(action, spot.pot),
     kind: action.kind,
     frequency: solution.strategy[node.id][hero][a],
     value: solution.actionValue[node.id][hero][a],
-    rangeFrequency: 0,
+    rangeFrequency: rangeFreq[a],
   }));
-  const rangeFreq = rangeFrequencies(solution, node.id);
-  options.forEach((o, a) => { o.rangeFrequency = rangeFreq[a]; });
-
   return {
     variant: spot.variant,
     board: spot.board,

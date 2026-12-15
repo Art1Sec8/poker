@@ -9,6 +9,7 @@ import { LeakTotals, Verdict, emptyLeakTotals } from '@/engine/coach';
 import { clearLeaks, loadLeaks } from '@/lib/leaks';
 import { clearMistakes, loadMistakes } from '@/lib/mistakes';
 import { HandResult, clearResults, loadResults } from '@/lib/results';
+import { RiverSolve } from '@/components/play/RiverSolve';
 import { ResultsCard } from '@/components/play/ResultsCard';
 
 interface SavedHand extends ReplayHand {
@@ -79,6 +80,11 @@ export default function HistoryPage() {
               <HandReplay
                 hand={hands[selectedIndex]}
                 onClose={() => setSelectedIndex(null)}
+              />
+              <RiverSolve
+                key={hands[selectedIndex].timestamp}
+                hand={hands[selectedIndex]}
+                heroId={hands[selectedIndex].heroId ?? hands[selectedIndex].players.find(p => p.name === 'You')?.id ?? -1}
               />
               {(hands[selectedIndex].review?.length ?? 0) > 0 && (
                 <div className="glass mt-3 rounded-[14px] p-3">
