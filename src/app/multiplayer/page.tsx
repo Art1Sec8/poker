@@ -1,5 +1,6 @@
 'use client';
 
+import { saveFamilyHand } from '@/lib/hand-history';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '@/context/GameContext';
@@ -102,6 +103,15 @@ export default function MultiplayerPage() {
     if (handNumber !== undefined && maths.review.length > 0) setLastReview({ hand: handNumber, review: maths.review });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [maths.review]);
+
+  // Family hands go to Hand History too, on this phone only.
+  useEffect(() => {
+    const state = mp.gameState;
+    if (!state?.isHandComplete || mp.mySeatIndex == null || !mp.roomState) return;
+    if (!state.players.some(p => p.id === mp.mySeatIndex && p.holeCards.length > 0)) return;
+    saveFamilyHand(state, mp.mySeatIndex, mp.roomState.id, maths.review);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mp.gameState?.isHandComplete, mp.gameState?.handNumber, maths.review]);
 
   function handleAction(type: ActionType, amount?: number) {
     if (mp.gameState && mp.isPlayerTurn) maths.record(mp.gameState, type, amount ?? 0);

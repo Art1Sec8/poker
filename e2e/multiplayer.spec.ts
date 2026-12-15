@@ -55,3 +55,27 @@ test('a reloaded phone gets its seat back, and the table shows standings', async
   await expect(board.getByText('Alice')).toBeVisible();
   await expect(board.getByText('Ace')).toBeVisible();
 });
+
+test('family hands are saved to hand history on this phone', async ({ page }) => {
+  await page.goto('/multiplayer');
+  await page.getByPlaceholder('Enter your name...').fill('Alice');
+  await page.getByRole('button', { name: '1', exact: true }).click();
+  await page.getByRole('button', { name: 'fish', exact: true }).click();
+  await page.getByRole('button', { name: 'Create Room' }).click();
+  await page.getByRole('button', { name: 'Ready Up' }).click();
+  await page.getByRole('button', { name: 'Start Game' }).click();
+  await expect(page.getByTestId('pot')).toBeVisible({ timeout: 20_000 });
+
+  // Folding ends a heads-up hand at once.
+  const fold = page.getByRole('button', { name: /^Fold/ });
+  await expect(fold).toBeEnabled({ timeout: 20_000 });
+  await fold.click();
+
+  await expect.poll(async () => page.evaluate(() => {
+    const hands = JSON.parse(localStorage.getItem('poker-hand-history') || '[]');
+    return hands.filter((h: { table?: string }) => h.table).length;
+  }), { timeout: 15_000 }).toBeGreaterThan(0);
+
+  await page.goto('/history');
+  await expect(page.getByText('Family').first()).toBeVisible();
+});

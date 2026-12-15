@@ -75,6 +75,8 @@ test('folding to a turn bet forfeits only the big blind', async ({ page }) => {
   await act(page, /^Check/);
   await expect(page.getByTestId('street')).toHaveText('turn');
   await expect(page.getByRole('button', { name: /^Call \$20/ })).toBeEnabled();
+  await expect(page.getByTestId('pot-odds')).toContainText('$20 to win');
+  await expect(page.getByTestId('pot-odds')).toContainText(/need \d+% to break even/);
   await act(page, /^Fold/);
   await expect(page.getByText('Hand Complete')).toBeVisible();
   await expect(page.getByText('You lost $10')).toBeVisible();
