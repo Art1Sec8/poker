@@ -98,6 +98,19 @@ export default function Home() {
           </span>
         </Link>
 
+        <Link
+          href="/solver"
+          className="glass mt-3 flex items-center gap-3 rounded-[14px] p-4 active:scale-[0.99] transition-transform"
+        >
+          <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/30">
+            <Icon name="quiz" size={22} />
+          </span>
+          <span className="min-w-0">
+            <h2 className="text-[15px] font-semibold text-white">Solver Trainer</h2>
+            <p className="mt-0.5 text-xs text-white/50">River spots solved with game theory. See exactly what a perfect strategy does.</p>
+          </span>
+        </Link>
+
         {/* Pick up where you left off */}
         {progress && (progress.mistakes > 0 || progress.hands > 0) && (
           <div className="mt-3 grid grid-cols-2 gap-3" data-testid="home-progress">
