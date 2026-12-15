@@ -91,7 +91,7 @@ export function RiverSolve({ hand, heroId }: { hand: PlayedHand; heroId: number 
           : `Your play gave up $${result.loss.toFixed(1)} on average, ${(result.lossPct * 100).toFixed(1)}% of the pot, compared with ${question.options[result.best].label.toLowerCase()}.`}
       </p>
       <p className="mt-2 text-[11px] leading-relaxed text-white/35">
-        Both ranges are sampled from hands likely to reach this river, and stacks are assumed to be at least two pots deep,
+        Both ranges are sampled from hands likely to reach this river{review.exactStacks ? '' : ', and stacks are assumed to be two pots deep'},
         so read this as a strong guide, not an exact answer for {review.villainName}.
       </p>
     </motion.div>

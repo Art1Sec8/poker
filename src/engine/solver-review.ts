@@ -9,7 +9,8 @@ import type { ActionRecord, Card, GameVariant } from './types';
 export interface PlayedHand {
   variant: GameVariant;
   board: Card[];
-  players: { id: number; name: string; holeCards: Card[] }[];
+  /** startChips and invested are saved on newer hands; without them stacks are assumed. */
+  players: { id: number; name: string; holeCards: Card[]; startChips?: number; invested?: number }[];
   actionHistory: ActionRecord[];
   smallBlind: number;
   bigBlind: number;
@@ -24,6 +25,8 @@ export interface RiverSetup {
   villainFirst: ActionRecord | null;
   /** The player's first river action. */
   heroAction: ActionRecord;
+  /** False when stack sizes had to be assumed. */
+  exactStacks: boolean;
 }
 
 export interface RiverReview {
@@ -31,6 +34,7 @@ export interface RiverReview {
   /** Which option the player actually took. */
   played: number;
   villainName: string;
+  exactStacks: boolean;
 }
 
 const sameCards = (a: Card[], b: Card[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
@@ -60,11 +64,16 @@ export function riverSetup(hand: PlayedHand, heroId: number, rng: () => number =
 
   const pot = hand.smallBlind + hand.bigBlind + earlier.reduce((sum, a) => sum + Math.max(0, a.amount), 0);
   if (pot <= 0) return null;
-  // Starting stacks are not saved, so assume at least two pots behind, and
-  // never less than the most anyone put in on the river.
   const riverPut = new Map<number, number>();
   for (const a of river) riverPut.set(a.playerId, (riverPut.get(a.playerId) ?? 0) + Math.max(0, a.amount));
-  const stack = Math.max(pot * 2, ...riverPut.values());
+  // What each player had behind when the river was dealt. Older saved hands
+  // do not record stacks, so those assume two pots behind.
+  const behind = [hero, villain].map(p =>
+    p.startChips !== undefined && p.invested !== undefined
+      ? p.startChips - p.invested + (riverPut.get(p.id) ?? 0)
+      : null);
+  const known = behind.every((b): b is number => b !== null && b > 0);
+  const stack = Math.max(known ? Math.min(...(behind as number[])) : pot * 2, ...riverPut.values());
 
   const sizes = new Set([0.5, 1]);
   for (const a of [villainFirst, river[heroAt]]) {
@@ -86,7 +95,7 @@ export function riverSetup(hand: PlayedHand, heroId: number, rng: () => number =
 
   return {
     spot: { variant: hand.variant, board: hand.board, pot, stack, ranges, betSizes: [...sizes] },
-    seat, heroIndex, villainName: villain.name, villainFirst, heroAction: river[heroAt],
+    seat, heroIndex, villainName: villain.name, villainFirst, heroAction: river[heroAt], exactStacks: known,
   };
 }
 
@@ -133,5 +142,6 @@ export function reviewRiver(hand: PlayedHand, heroId: number, rng: () => number 
     question: questionAt(solution, setup.seat, node, heroIndex, story),
     played: matchAction(node, setup.heroAction),
     villainName: setup.villainName,
+    exactStacks: setup.exactStacks,
   };
 }

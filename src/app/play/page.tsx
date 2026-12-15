@@ -10,6 +10,7 @@ import { useMathCoach } from '@/hooks/useMathCoach';
 import { ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { seedRandom } from '@/engine/rng';
 import { recordResult } from '@/lib/results';
+import { stacksOf } from '@/lib/hand-history';
 import { track } from '@/lib/usage';
 import Link from 'next/link';
 import { loadLeaks } from '@/lib/leaks';
@@ -132,6 +133,7 @@ export default function PlayPage() {
           players: lastHand.players.map(p => ({
             id: p.id, name: p.name, chips: p.chips,
             holeCards: p.holeCards, position: p.position, isActive: p.isActive,
+            ...stacksOf(lastHand)[p.id],
           })),
           pot: lastHand.pot,
           actionHistory: lastHand.actionHistory,

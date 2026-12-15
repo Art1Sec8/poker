@@ -47,6 +47,17 @@ describe('riverSetup', () => {
     expect(setup.spot.stack).toBeGreaterThanOrEqual(120);
   });
 
+  it('uses the real stacks when the hand saved them', () => {
+    const h = hand([act(0, 'check', 0, 'river'), act(1, 'bet', 30, 'river'), act(0, 'call', 30, 'river')]);
+    // You started with 200 and put in 60 in all (30 of it on the river); Ace started with 500.
+    h.players[0] = { ...h.players[0], startChips: 200, invested: 60 };
+    h.players[1] = { ...h.players[1], startChips: 500, invested: 60 };
+    const setup = riverSetup(h, 0, seeded(1))!;
+    expect(setup.exactStacks).toBe(true);
+    expect(setup.spot.stack).toBe(170); // the shorter stack: 200 - 30 put in before the river
+    expect(riverSetup(hand([act(0, 'check', 0, 'river')]), 0, seeded(1))!.exactStacks).toBe(false);
+  });
+
   it('adds the size actually bet to the tree', () => {
     const setup = riverSetup(hand([act(1, 'bet', 45, 'river'), act(0, 'fold', 0, 'river')], {
       actionHistory: hand([]).actionHistory.concat([act(1, 'bet', 45, 'river'), act(0, 'fold', 0, 'river')]),
