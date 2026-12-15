@@ -11,6 +11,7 @@ A Pot-Limit Omaha and Texas Hold'em trainer with a phone-first graphical table. 
 - **Coach** (on the Play table): grades every decision you make against the AI using equity and pot odds, with no API key needed. Each hand ends with a review, mistakes are saved to Hand History, and your leaks are totalled with a link to the drill that fixes them. Switch the Coach on for a live read before you act. With `ANTHROPIC_API_KEY` set, an AI coach adds written reasoning.
 - **Pot odds at a glance**: whenever you face a bet, the table shows the price of the call and the equity you need to break even.
 - **Family hands in history**: hands from the family table are saved to Hand History on your own phone, with the coach's private review.
+- **iPhone app**: the same app in a native shell for TestFlight, with training and solo play working offline. See [docs/ios.md](docs/ios.md).
 - **Session summary** (on the Play table): tap Exit to see the session in big blinds, how many decisions the coach graded, and a link to fix the mistakes it found.
 - **Avatars, sound and haptics**: pick an avatar for the table (AI seats get their own). Optional table sounds and a vibration when it is your turn; the switch is on the setup and lobby screens.
 - **Fix my mistakes** (on Drills): every decision the coach marks as a mistake is saved and comes back as a question. Answer it right and it leaves the list.

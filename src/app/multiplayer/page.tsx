@@ -1,6 +1,7 @@
 'use client';
 
 import { saveFamilyHand } from '@/lib/hand-history';
+import { isNativeApp, saveServerUrl, serverUrl } from '@/lib/native';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '@/context/GameContext';
@@ -40,6 +41,8 @@ export default function MultiplayerPage() {
   const [showStandings, setShowStandings] = useState(false);
   const [showCoach, setShowCoach] = useState(false);
   const [avatar, setAvatar] = useState(1);
+  const [inApp, setInApp] = useState(false);
+  const [server, setServer] = useState('');
   const [sound, setSound] = useState(false);
   useTableFeedback(mp.gameState, mp.mySeatIndex ?? undefined, mp.isPlayerTurn);
   // The coach grades your decisions privately; nobody else at the table sees it.
@@ -55,6 +58,8 @@ export default function MultiplayerPage() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setPlayerName(saved);
       setAvatar(loadAvatar());
+      setInApp(isNativeApp());
+      setServer(serverUrl());
       setSound(soundEnabled());
     } catch { /* storage unavailable */ }
     const room = new URLSearchParams(window.location.search).get('room');
@@ -195,6 +200,38 @@ export default function MultiplayerPage() {
             </div>
             <GameVariantToggle />
           </div>
+
+          {/* In the iPhone app the family table needs the address of the poker server */}
+          {inApp && (
+            <div className="glass rounded-[14px] p-4 mb-4" data-testid="server-card">
+              <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
+                Family Server
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={server}
+                  onChange={e => setServer(e.target.value)}
+                  placeholder="mini.your-tailnet.ts.net"
+                  className="min-w-0 flex-1 h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3.5 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-accent"
+                />
+                <button
+                  onClick={() => { saveServerUrl(server); window.location.reload(); }}
+                  className="h-12 px-4 rounded-xl text-sm font-semibold btn-glass"
+                >
+                  Save
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-white/45">
+                {mp.isConnected
+                  ? 'Connected. Everyone at the table uses the same address.'
+                  : 'The address of the computer running the poker server. Training and solo play work without it.'}
+              </p>
+            </div>
+          )}
 
           {/* Player name */}
           <div className="glass rounded-[14px] p-4 mb-4">
