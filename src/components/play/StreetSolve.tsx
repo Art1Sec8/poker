@@ -2,38 +2,40 @@
 
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { reviewRiver, riverSetup, type PlayedHand, type RiverReview } from '@/engine/solver-review';
-import { gradeChoice } from '@/engine/solver-trainer';
+import { streetSetup, type PlayedHand, type RiverReview } from '@/engine/solver-review';
+import { gradeChoice, type SolverStreet } from '@/engine/solver-trainer';
+import { useSolverWorker } from '@/hooks/useSolverWorker';
 
 /**
- * For a saved hand that ended in a heads-up river decision: solve the river
+ * For a saved hand with a heads-up turn or river decision: solve that street
  * and show what a perfect strategy does with the hand the player held.
  */
-export function RiverSolve({ hand, heroId }: { hand: PlayedHand; heroId: number }) {
-  const eligible = useMemo(() => riverSetup(hand, heroId) !== null, [hand, heroId]);
+export function StreetSolve({ hand, heroId, street }: { hand: PlayedHand; heroId: number; street: SolverStreet }) {
+  const eligible = useMemo(() => streetSetup(hand, heroId, street) !== null, [hand, heroId, street]);
   const [state, setState] = useState<'idle' | 'solving' | 'failed'>('idle');
   const [review, setReview] = useState<RiverReview | null>(null);
+  const run = useSolverWorker();
 
   if (!eligible) return null;
 
   function solve() {
     setState('solving');
-    // Let the spinner paint before the solve takes the thread for a moment.
-    setTimeout(() => {
-      const result = reviewRiver(hand, heroId);
-      setReview(result);
-      setState(result ? 'idle' : 'failed');
-    }, 30);
+    run({ review: { hand, heroId, street } }, answer => {
+      setReview(answer.review ?? null);
+      setState(answer.review ? 'idle' : 'failed');
+    });
   }
 
   if (!review) {
     return (
-      <div className="glass mt-3 rounded-[14px] p-4" data-testid="river-solve">
+      <div className="glass mt-3 rounded-[14px] p-4" data-testid={`${street}-solve`}>
         <p className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">Solver</p>
         <p className="mt-1.5 text-sm leading-relaxed text-white/65">
           {state === 'failed'
-            ? 'This river could not be solved.'
-            : 'This hand reached the river heads-up. See what a perfect strategy does with your hand.'}
+            ? `This ${street} could not be solved.`
+            : street === 'turn'
+              ? 'This hand reached the turn heads-up. See what a perfect strategy does with your hand, with every river still to come.'
+              : 'This hand reached the river heads-up. See what a perfect strategy does with your hand.'}
         </p>
         <button
           onClick={solve}
@@ -41,7 +43,7 @@ export function RiverSolve({ hand, heroId }: { hand: PlayedHand; heroId: number 
           className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[14px] text-sm font-semibold btn-glass disabled:opacity-60"
         >
           {state === 'solving' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-accent" aria-hidden />}
-          {state === 'solving' ? 'Solving…' : 'Solve the river'}
+          {state === 'solving' ? 'Solving…' : `Solve the ${street}`}
         </button>
       </div>
     );
@@ -57,9 +59,9 @@ export function RiverSolve({ hand, heroId }: { hand: PlayedHand; heroId: number 
   }[result.grade];
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="glass mt-3 rounded-[14px] p-4" data-testid="river-solve">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="glass mt-3 rounded-[14px] p-4" data-testid={`${street}-solve`}>
       <div className="flex items-baseline justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">Solver · River</p>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">Solver · {street === 'turn' ? 'Turn' : 'River'}</p>
         <p className={`text-[11px] font-semibold uppercase tracking-widest ${verdict.tone}`}>{verdict.title}</p>
       </div>
       <p className="mt-1.5 text-sm text-white/75">
@@ -91,7 +93,7 @@ export function RiverSolve({ hand, heroId }: { hand: PlayedHand; heroId: number 
           : `Your play gave up $${result.loss.toFixed(1)} on average, ${(result.lossPct * 100).toFixed(1)}% of the pot, compared with ${question.options[result.best].label.toLowerCase()}.`}
       </p>
       <p className="mt-2 text-[11px] leading-relaxed text-white/35">
-        Both ranges are sampled from hands likely to reach this river{review.exactStacks ? '' : ', and stacks are assumed to be two pots deep'},
+        Both ranges are sampled from hands likely to reach this {street}{review.exactStacks ? '' : ', and stacks are assumed to be two pots deep'},
         so read this as a strong guide, not an exact answer for {review.villainName}.
       </p>
     </motion.div>

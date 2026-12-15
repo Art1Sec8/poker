@@ -22,6 +22,18 @@ test('a solved river spot can be answered and shows the solver strategy', async 
   await expect(page.getByTestId('solver-progress')).toContainText('1');
 });
 
+test('turn spots show four board cards and are solved through the river', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/solver');
+  await page.getByRole('tab', { name: 'turn' }).click();
+  await page.getByRole('tab', { name: "Hold'em" }).click();
+  const card = page.getByTestId('solver-card');
+  await expect(card).toContainText('Turn ·', { timeout: 90_000 });
+  const options = page.getByTestId('solver-option');
+  await options.first().click();
+  await expect(page.getByTestId('solver-feedback')).toContainText('then every river card');
+});
+
 test('the home page links to the solver trainer', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: /Solver Trainer/ }).click();

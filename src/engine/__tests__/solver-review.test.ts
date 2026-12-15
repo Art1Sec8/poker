@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards } from '../card';
-import { reviewRiver, riverSetup, type PlayedHand } from '../solver-review';
+import { reviewRiver, reviewStreet, riverSetup, streetSetup, type PlayedHand } from '../solver-review';
 import type { ActionRecord, ActionType, Street } from '../types';
 
 function seeded(seed: number) {
@@ -97,4 +97,43 @@ describe('reviewRiver', () => {
     expect(review.question.options[review.played].kind).toBe('call');
     expect(review.question.pot).toBe(105);
   });
+});
+
+describe('turn review', () => {
+  // The turn goes check, bet 30, call; then 30 more each on the river.
+  const turnHand = () => {
+    const h = hand([act(0, 'check', 0, 'river'), act(1, 'bet', 30, 'river'), act(0, 'call', 30, 'river')]);
+    h.actionHistory = h.actionHistory.filter(a => a.street !== 'turn');
+    h.actionHistory.splice(6, 0, act(0, 'check', 0, 'turn'), act(1, 'bet', 30, 'turn'), act(0, 'call', 30, 'turn'));
+    return h;
+  };
+
+  it('rebuilds the spot as it stood when the turn was dealt', () => {
+    const h = turnHand();
+    h.players[0] = { ...h.players[0], startChips: 200, invested: 120 };
+    h.players[1] = { ...h.players[1], startChips: 500, invested: 120 };
+    const setup = streetSetup(h, 0, 'turn', seeded(1))!;
+    expect(setup.spot.board).toEqual(parseCards('2c3d7h9s'));
+    expect(setup.spot.pot).toBe(60);
+    expect(setup.spot.stack).toBe(140); // 200 less the 60 put in before the turn
+    expect(setup.spot.riverBetSizes).toEqual([0.75]);
+    // The river is its own spot, with the turn money in the pot.
+    expect(streetSetup(h, 0, 'river', seeded(1))!.spot.pot).toBe(120);
+  });
+
+  it('works for a hand that ended on the turn', () => {
+    const h = hand([], { board: parseCards('2c3d7h9s') });
+    h.actionHistory = h.actionHistory.filter(a => a.street !== 'turn').concat([act(0, 'bet', 30, 'turn'), act(1, 'fold', 0, 'turn')]);
+    expect(streetSetup(h, 0, 'turn', seeded(1))!.spot.betSizes).toContain(0.5);
+    expect(streetSetup(h, 0, 'river', seeded(1))).toBeNull();
+  });
+
+  it('grades the turn action against a solve of both streets', () => {
+    const review = reviewStreet(turnHand(), 0, 'turn', seeded(4))!;
+    expect(review.street).toBe('turn');
+    expect(review.question.board).toHaveLength(4);
+    expect(review.question.options[review.played].kind).toBe('check');
+    expect(review.question.options.reduce((s, o) => s + o.frequency, 0)).toBeCloseTo(1, 6);
+    expect(review.question.exploitability).toBeLessThan(0.02);
+  }, 60_000);
 });

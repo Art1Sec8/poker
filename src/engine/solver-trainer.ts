@@ -1,16 +1,24 @@
 /**
- * River spots for the solver trainer: deal a spot, solve it, and grade the
+ * Turn and river spots for the solver trainer: deal a spot, solve it, and grade the
  * player's choice against the solved strategy.
  */
 import { evaluateHand } from './hand-evaluator';
 import { evaluatePloHand } from './plo-evaluator';
 import {
-  actionLabel, rangeFrequencies, solveRiver,
+  actionLabel, rangeFrequencies, solveSpot,
   type DecisionNode, type RangeHand, type RiverSpot, type Seat, type Solution, type SolverAction,
 } from './solver';
 import type { Card, GameVariant } from './types';
 
 type Rng = () => number;
+
+export type SolverStreet = 'turn' | 'river';
+
+/** How long to run the solver: turn spots are far bigger, so they get smaller ranges and fewer passes. */
+export function solveSettings(variant: GameVariant, street: SolverStreet): { rangeSize: number; iterations: number } {
+  if (street === 'turn') return variant === 'plo' ? { rangeSize: 36, iterations: 150 } : { rangeSize: 50, iterations: 160 };
+  return variant === 'plo' ? { rangeSize: 70, iterations: 350 } : { rangeSize: 90, iterations: 300 };
+}
 
 export interface TrainerOption {
   label: string;
@@ -25,13 +33,14 @@ export interface TrainerOption {
 
 export interface TrainerSpot {
   variant: GameVariant;
+  street: SolverStreet;
   board: Card[];
   hero: Card[];
   pot: number;
   stack: number;
   /** 0 acts first (out of position), 1 acts last. */
   seat: Seat;
-  /** What happened on the river before the player's turn. */
+  /** What happened on this street before the player's turn. */
   story: string;
   /** Chips the player must put in to continue, when facing a bet. */
   toCall: number;
@@ -65,14 +74,15 @@ function rank(variant: GameVariant, hand: Card[], board: Card[]): number {
 }
 
 /**
- * A plausible river range: hands that were strong enough on the turn to still
- * be here, plus a share of weaker ones (missed draws and floats).
+ * A plausible range for the last card of `board`: hands that were strong
+ * enough on the street before to still be here, plus a share of weaker ones
+ * (missed draws and floats).
  */
 export function sampleRange(variant: GameVariant, board: Card[], size: number, rng: Rng): RangeHand[] {
   const holeCards = variant === 'plo' ? 4 : 2;
   const live: Card[] = [];
   for (let c = 0; c < 52; c++) if (!board.includes(c)) live.push(c);
-  const turn = board.slice(0, 4);
+  const before = board.slice(0, board.length - 1);
   const seen = new Set<string>();
   const pool: { cards: Card[]; turnRank: number }[] = [];
   for (let tries = 0; pool.length < size * 2 && tries < size * 20; tries++) {
@@ -80,7 +90,7 @@ export function sampleRange(variant: GameVariant, board: Card[], size: number, r
     const key = cards.join(',');
     if (seen.has(key)) continue;
     seen.add(key);
-    pool.push({ cards, turnRank: rank(variant, cards, turn) });
+    pool.push({ cards, turnRank: rank(variant, cards, before) });
   }
   pool.sort((a, b) => a.turnRank - b.turnRank);
   const strong = Math.ceil(pool.length * 0.4);
@@ -88,9 +98,9 @@ export function sampleRange(variant: GameVariant, board: Card[], size: number, r
   return picked.slice(0, size).map(h => ({ cards: h.cards, weight: 1 }));
 }
 
-export function dealSpot(variant: GameVariant, rng: Rng = Math.random): { spot: RiverSpot; seat: Seat } {
-  const board = shuffled(Array.from({ length: 52 }, (_, c) => c), rng).slice(0, 5);
-  const size = variant === 'plo' ? 70 : 90;
+export function dealSpot(variant: GameVariant, rng: Rng = Math.random, street: SolverStreet = 'river'): { spot: RiverSpot; seat: Seat } {
+  const board = shuffled(Array.from({ length: 52 }, (_, c) => c), rng).slice(0, street === 'turn' ? 4 : 5);
+  const size = solveSettings(variant, street).rangeSize;
   const pot = [40, 60, 100][Math.floor(rng() * 3)];
   const stack = pot * [1, 2, 3][Math.floor(rng() * 3)];
   return {
@@ -98,6 +108,7 @@ export function dealSpot(variant: GameVariant, rng: Rng = Math.random): { spot: 
       variant, board, pot, stack,
       ranges: [sampleRange(variant, board, size, rng), sampleRange(variant, board, size, rng)],
       betSizes: [0.5, 1],
+      ...(street === 'turn' ? { riverBetSizes: [0.75] } : {}),
     },
     seat: rng() < 0.5 ? 0 : 1,
   };
@@ -147,6 +158,7 @@ export function questionAt(solution: Solution, seat: Seat, node: DecisionNode, h
   }));
   return {
     variant: spot.variant,
+    street: spot.board.length === 4 ? 'turn' : 'river',
     board: spot.board,
     hero: range[hero].cards,
     pot: spot.pot + node.put[0] + node.put[1],
@@ -161,9 +173,9 @@ export function questionAt(solution: Solution, seat: Seat, node: DecisionNode, h
 }
 
 /** Deal, solve and frame one training spot. */
-export function generateTrainerSpot(variant: GameVariant, rng: Rng = Math.random): TrainerSpot {
-  const { spot, seat } = dealSpot(variant, rng);
-  const solution = solveRiver(spot, { iterations: variant === 'plo' ? 350 : 300 });
+export function generateTrainerSpot(variant: GameVariant, rng: Rng = Math.random, street: SolverStreet = 'river'): TrainerSpot {
+  const { spot, seat } = dealSpot(variant, rng, street);
+  const solution = solveSpot(spot, { iterations: solveSettings(variant, street).iterations });
   return questionFrom(solution, seat, rng);
 }
 
