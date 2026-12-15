@@ -122,6 +122,15 @@ export function BettingControls({ validActions, pot, onAction, disabled }: Betti
         </div>
       )}
 
+      {/* The price of a call, so pot odds become a habit */}
+      {canCall && !disabled && !showSlider && (
+        <p className="mb-1.5 text-center text-[11px] text-white/50" data-testid="pot-odds">
+          ${canCall.minAmount} to win ${pot}
+          <span className="mx-1.5 text-white/25">&middot;</span>
+          you need <span className="font-semibold text-accent">{Math.round((canCall.minAmount / (pot + canCall.minAmount)) * 100)}%</span> to break even
+        </p>
+      )}
+
       {/* Action buttons */}
       <div className="flex gap-2">
         {canFold && (

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { ActionRecord, Card, GameVariant } from '@/engine/types';
 import { CardGroup } from '@/components/ui/PlayingCard';
 
-interface SavedHand {
+export interface SavedHand {
   timestamp: number;
   handNumber: number;
   variant: GameVariant;

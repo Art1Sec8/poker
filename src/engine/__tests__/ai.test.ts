@@ -35,7 +35,7 @@ describe('AI players', () => {
 
       it('does not crash on flop', () => {
         const ai = createAIPlayer(difficulty);
-        let state = createNewHand(basePlayers(2), 'holdem', 5, 10, 0, 1);
+        const state = createNewHand(basePlayers(2), 'holdem', 5, 10, 0, 1);
         // Advance to flop
         state.street = 'flop';
         state.board = state.deck.splice(0, 3);

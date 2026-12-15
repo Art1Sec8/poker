@@ -13,7 +13,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:e2e:prod": "PLAYWRIGHT_BASE_URL=https://poker-production-6c4a.up.railway.app playwright test"
+    "test:e2e:prod": "PLAYWRIGHT_BASE_URL=https://poker-production-6c4a.up.railway.app playwright test",
+    "app:build": "bash scripts/build-app.sh && cap sync ios",
+    "app:testflight": "bash scripts/ios-testflight.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",
@@ -28,6 +30,9 @@
     "tsx": "^4.21.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",

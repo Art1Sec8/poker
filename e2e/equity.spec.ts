@@ -53,11 +53,7 @@ test('PLO: AAKK double-suited is a solid favourite over a suited rundown', async
   expect(aakk + rundown).toBeLessThan(100.5);
 });
 
-// Known bug: Clear resets the cards but useEquityWorker's cancel() never
-// clears `result`, so the old percentages stay on screen. Remove test.fail
-// once fixed.
 test('Clear removes previous results', async ({ page }) => {
-  test.fail();
   await page.goto('/equity');
   await page.getByRole('button', { name: "Hold'em" }).click();
   await pick(page, 'equity-hand-1', ['A♠', 'A♥']);

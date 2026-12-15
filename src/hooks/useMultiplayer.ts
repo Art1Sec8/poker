@@ -1,5 +1,6 @@
 'use client';
 
+import { socketOrigin } from '@/lib/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { ActionType, GameState, GameVariant } from '@/engine/types';
@@ -122,7 +123,7 @@ export function useMultiplayer(): UseMultiplayerReturn {
 
   const getSocket = useCallback(() => {
     if (!socketRef.current) {
-      const socket = io(window.location.origin, {
+      const socket = io(socketOrigin(), {
         transports: ['websocket', 'polling'],
         reconnection: true,
         reconnectionAttempts: 10,

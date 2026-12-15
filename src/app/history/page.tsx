@@ -2,34 +2,22 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HandReplay } from '@/components/play/HandReplay';
+import { HandReplay, type SavedHand as ReplayHand } from '@/components/play/HandReplay';
 import { CardGroup } from '@/components/ui/PlayingCard';
 import { LeakReport, ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { LeakTotals, Verdict, emptyLeakTotals } from '@/engine/coach';
 import { clearLeaks, loadLeaks } from '@/lib/leaks';
 import { clearMistakes, loadMistakes } from '@/lib/mistakes';
 import { HandResult, clearResults, loadResults } from '@/lib/results';
+import { RiverSolve } from '@/components/play/RiverSolve';
 import { ResultsCard } from '@/components/play/ResultsCard';
 
-interface SavedHand {
-  timestamp: number;
-  handNumber: number;
-  variant: string;
-  board: number[];
-  players: {
-    id: number;
-    name: string;
-    chips: number;
-    holeCards: number[];
-    position: string;
-    isActive: boolean;
-  }[];
-  pot: number;
-  actionHistory: any[];
-  smallBlind: number;
-  bigBlind: number;
+interface SavedHand extends ReplayHand {
   /** The coach's verdict on each of the player's decisions. Absent on older hands. */
   review?: Verdict[];
+  /** Family-table hands: the seat that was this player, and the room code. */
+  heroId?: number;
+  table?: string;
 }
 
 export default function HistoryPage() {
@@ -90,8 +78,13 @@ export default function HistoryPage() {
               exit={{ opacity: 0, y: -20 }}
             >
               <HandReplay
-                hand={hands[selectedIndex] as any}
+                hand={hands[selectedIndex]}
                 onClose={() => setSelectedIndex(null)}
+              />
+              <RiverSolve
+                key={hands[selectedIndex].timestamp}
+                hand={hands[selectedIndex]}
+                heroId={hands[selectedIndex].heroId ?? hands[selectedIndex].players.find(p => p.name === 'You')?.id ?? -1}
               />
               {(hands[selectedIndex].review?.length ?? 0) > 0 && (
                 <div className="glass mt-3 rounded-[14px] p-3">
@@ -113,7 +106,9 @@ export default function HistoryPage() {
             {hands.length > 0 && <LeakReport totals={leaks} mistakes={mistakeCount} />}
             {hands.length === 0 ? (
               <div className="glass rounded-[14px] p-8 text-center">
-                <div className="text-2xl mb-2">📜</div>
+                <svg viewBox="0 0 24 24" className="mx-auto mb-3 h-7 w-7 text-accent/70" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v4h4" /><path d="M12 7.5V12l3 2" />
+                </svg>
                 <p className="text-sm text-mist/40">No hands played yet.</p>
                 <p className="text-[10px] text-mist/25 mt-1">
                   Play some hands in the Play tab and they&apos;ll appear here.
@@ -121,7 +116,7 @@ export default function HistoryPage() {
               </div>
             ) : (
               hands.map((hand, i) => {
-                const humanPlayer = hand.players.find(p => p.name === 'You');
+                const humanPlayer = hand.players.find(p => (hand.heroId !== undefined ? p.id === hand.heroId : p.name === 'You'));
                 const actionCount = hand.actionHistory.length;
                 const mistakes = (hand.review ?? []).filter(v => v.grade === 'mistake').length;
 
@@ -140,6 +135,7 @@ export default function HistoryPage() {
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-accent">#{hand.handNumber}</span>
                           <span className="text-[9px] text-accent/40 uppercase tracking-wider">{hand.variant}</span>
+                          {hand.table && <span className="text-[9px] text-white/40 uppercase tracking-wider">Family</span>}
                           {mistakes > 0 && (
                             <span className="rounded-full bg-crimson/15 px-1.5 py-px text-[9px] font-semibold text-crimson">
                               {mistakes} mistake{mistakes === 1 ? '' : 's'}

@@ -9,10 +9,15 @@ A Pot-Limit Omaha and Texas Hold'em trainer with a phone-first graphical table. 
 - **Play** (`/play`): heads-up or multiway against AI with a turn timer, hand history, and an optional AI coach that grades each decision. Opponents default to **Shark**, which plays by equity and pot odds, raises its strong hands, and bluffs in position; pick Regular or Fish for an easier table.
 - **Range Academy** (`/ranges`): explore, drill, and learn preflop opening ranges by position on a hand matrix with a scorecard.
 - **Coach** (on the Play table): grades every decision you make against the AI using equity and pot odds, with no API key needed. Each hand ends with a review, mistakes are saved to Hand History, and your leaks are totalled with a link to the drill that fixes them. Switch the Coach on for a live read before you act. With `ANTHROPIC_API_KEY` set, an AI coach adds written reasoning.
+- **Pot odds at a glance**: whenever you face a bet, the table shows the price of the call and the equity you need to break even.
+- **Family hands in history**: hands from the family table are saved to Hand History on your own phone, with the coach's private review.
+- **iPhone app**: the same app in a native shell for TestFlight, with training and solo play working offline. See [docs/ios.md](docs/ios.md).
 - **Session summary** (on the Play table): tap Exit to see the session in big blinds, how many decisions the coach graded, and a link to fix the mistakes it found.
 - **Avatars, sound and haptics**: pick an avatar for the table (AI seats get their own). Optional table sounds and a vibration when it is your turn; the switch is on the setup and lobby screens.
 - **Fix my mistakes** (on Drills): every decision the coach marks as a mistake is saved and comes back as a question. Answer it right and it leaves the list.
 - **Results** (on Hand History): a running graph of big blinds won against the AI, with win rate per 100 hands.
+- **Solver Trainer** (`/solver`): river spots, heads-up, solved on your device with a real game-theory solver (CFR+). Pick a play and see how often a perfect strategy takes each action with your exact hand, what each is worth in chips, and what your whole range does. PLO and Hold'em. Ranges are sampled and bets are half pot, pot and one raise (all-in, or pot-sized in PLO).
+- **Solve your own hands** (in Hand History): any saved hand that reached the river heads-up has a "Solve the river" button. It shows the solver's play with the hand you held, marks what you did, and says how many chips it gave up.
 - **Omaha Drills** (`/train`): endless generated PLO spots graded with exact maths. Five drills: reading the nuts, counting nut outs, flop equity, pot odds from counted outs, and preflop hand strength. Accuracy is tracked per drill and mixed practice deals more of your weakest one.
 - **Quiz** (`/quiz`): scenario-based decision quiz.
 - **Equity** (`/equity`): Monte Carlo equity calculator for Hold'em and PLO.
