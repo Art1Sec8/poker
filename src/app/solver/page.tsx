@@ -233,7 +233,7 @@ export default function SolverPage() {
               </p>
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-white/35">
-              Solved for {spot.rangeSizes[0]} against {spot.rangeSizes[1]} sampled hands, bets of half pot and pot, one all-in raise.
+              Solved for {spot.rangeSizes[0]} against {spot.rangeSizes[1]} sampled hands, bets of half pot and pot, one raise.
               Within {(spot.exploitability * 100).toFixed(2)}% of the pot of a perfect solution.
             </p>
             <button onClick={() => deal(variant)} className="mt-3 h-12 w-full rounded-[14px] font-display text-base font-bold btn-primary">

@@ -139,7 +139,7 @@ export function questionAt(solution: Solution, seat: Seat, node: DecisionNode, h
   const other = (1 - seat) as Seat;
   const rangeFreq = rangeFrequencies(solution, node.id);
   const options: TrainerOption[] = node.actions.map((action, a) => ({
-    label: actionLabel(action, spot.pot),
+    label: actionLabel(action, spot.pot, spot.stack),
     kind: action.kind,
     frequency: solution.strategy[node.id][hero][a],
     value: solution.actionValue[node.id][hero][a],

@@ -32,7 +32,7 @@ export interface RiverSpot {
   ranges: [RangeHand[], RangeHand[]];
   /** Bet sizes as fractions of the pot, for example [0.5, 1]. */
   betSizes: number[];
-  /** Allow one all-in raise over a bet. */
+  /** Allow one raise over a bet: all-in, capped at a pot-sized raise in pot-limit games. */
   allowRaise?: boolean;
 }
 
@@ -81,7 +81,7 @@ export interface Solution {
 
 const isTerminal = (n: TreeNode): n is TerminalNode => 'terminal' in n;
 
-/** Build the betting tree: check or bet, then fold, call or one all-in raise. */
+/** Build the betting tree: check or bet, then fold, call or one raise (all-in, or the pot in pot-limit). */
 export function buildTree(spot: RiverSpot): { root: DecisionNode; nodes: DecisionNode[] } {
   const nodes: DecisionNode[] = [];
   const { pot, stack } = spot;
@@ -105,8 +105,11 @@ export function buildTree(spot: RiverSpot): { root: DecisionNode; nodes: Decisio
     node.actions.push({ kind: 'call', amount: toMatch - put[seat] });
     node.children.push({ terminal: 'showdown', put: withPut(put, seat, toMatch) });
     if (canRaise && stack > toMatch) {
-      node.actions.push({ kind: 'raise', amount: stack });
-      node.children.push(facing(other, withPut(put, seat, stack), false));
+      // Pot-limit: the most a raise can make it is a call plus the pot after calling.
+      const cap = spot.variant === 'plo' ? toMatch + (pot + 2 * toMatch) : stack;
+      const raiseTo = Math.min(stack, cap);
+      node.actions.push({ kind: 'raise', amount: raiseTo });
+      node.children.push(facing(other, withPut(put, seat, raiseTo), false));
     }
     return node;
   };
@@ -417,12 +420,12 @@ export function rangeFrequencies(solution: Solution, nodeId: number, reach?: Flo
   return totals.map(t => (mass > 0 ? t / mass : 0));
 }
 
-export function actionLabel(action: SolverAction, pot: number): string {
+export function actionLabel(action: SolverAction, pot: number, stack?: number): string {
   switch (action.kind) {
     case 'check': return 'Check';
     case 'fold': return 'Fold';
     case 'call': return `Call ${action.amount}`;
     case 'bet': return `Bet ${action.amount} (${Math.round((action.amount / pot) * 100)}% pot)`;
-    case 'raise': return `All-in ${action.amount}`;
+    case 'raise': return stack === undefined || action.amount >= stack ? `All-in ${action.amount}` : `Raise to ${action.amount}`;
   }
 }

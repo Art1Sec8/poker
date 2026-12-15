@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards } from '../card';
-import { buildTree, rangeFrequencies, solveRiver, type RiverSpot } from '../solver';
+import { actionLabel, buildTree, rangeFrequencies, solveRiver, type RiverSpot } from '../solver';
 
 const cards = (text: string) => parseCards(text.replace(/ /g, ''));
 const hand = (text: string, weight = 1) => ({ cards: cards(text), weight });
@@ -105,6 +105,20 @@ describe('buildTree', () => {
     const reraise = facing.children[2];
     if ('terminal' in reraise) throw new Error('expected a decision');
     expect(reraise.actions.map(a => a.kind)).toEqual(['fold', 'call']);
+  });
+
+  it('caps a pot-limit raise at the pot', () => {
+    const base = { board: [], pot: 100, stack: 300, ranges: [[], []] as [never[], never[]], betSizes: [0.5] };
+    const raiseOver = (variant: 'plo' | 'holdem') => {
+      const facing = buildTree({ ...base, variant }).root.children[1];
+      if ('terminal' in facing) throw new Error('expected a decision');
+      return facing.actions[2];
+    };
+    // Call 50, then raise by the 200 pot: 250 in total.
+    expect(raiseOver('plo')).toEqual({ kind: 'raise', amount: 250 });
+    expect(actionLabel(raiseOver('plo'), 100, 300)).toBe('Raise to 250');
+    expect(raiseOver('holdem')).toEqual({ kind: 'raise', amount: 300 });
+    expect(actionLabel(raiseOver('holdem'), 100, 300)).toBe('All-in 300');
   });
 
   it('caps bets at the stack and drops duplicates', () => {
