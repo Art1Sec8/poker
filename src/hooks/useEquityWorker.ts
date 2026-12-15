@@ -9,6 +9,8 @@ interface UseEquityWorkerReturn {
   isRunning: boolean;
   calculate: (hands: Card[][], board: Card[], variant: GameVariant, iterations?: number) => void;
   cancel: () => void;
+  /** Stop any running calculation and drop the last result. */
+  reset: () => void;
 }
 
 export function useEquityWorker(): UseEquityWorkerReturn {
@@ -27,6 +29,11 @@ export function useEquityWorker(): UseEquityWorkerReturn {
     workerRef.current = null;
     setIsRunning(false);
   }, []);
+
+  const reset = useCallback(() => {
+    cancel();
+    setResult(null);
+  }, [cancel]);
 
   const calculate = useCallback((hands: Card[][], board: Card[], variant: GameVariant, iterations = 20000) => {
     cancel();
@@ -64,5 +71,5 @@ export function useEquityWorker(): UseEquityWorkerReturn {
     }
   }, [cancel]);
 
-  return { result, isRunning, calculate, cancel };
+  return { result, isRunning, calculate, cancel, reset };
 }

@@ -16,7 +16,7 @@ export default function EquityPage() {
   const [hand1, setHand1] = useState<Card[]>([]);
   const [hand2, setHand2] = useState<Card[]>([]);
   const [board, setBoard] = useState<Card[]>([]);
-  const { result, isRunning, calculate, cancel } = useEquityWorker();
+  const { result, isRunning, calculate, reset } = useEquityWorker();
 
   const allUsed = [...hand1, ...hand2, ...board];
   const canCalculate = hand1.length === handSize && hand2.length === handSize && !isRunning;
@@ -27,7 +27,7 @@ export default function EquityPage() {
   }
 
   function handleClear() {
-    cancel();
+    reset();
     setHand1([]);
     setHand2([]);
     setBoard([]);

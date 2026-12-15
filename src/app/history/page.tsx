@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HandReplay } from '@/components/play/HandReplay';
+import { HandReplay, type SavedHand as ReplayHand } from '@/components/play/HandReplay';
 import { CardGroup } from '@/components/ui/PlayingCard';
 import { LeakReport, ReviewList, reviewSummary } from '@/components/play/HandReview';
 import { LeakTotals, Verdict, emptyLeakTotals } from '@/engine/coach';
@@ -11,23 +11,7 @@ import { clearMistakes, loadMistakes } from '@/lib/mistakes';
 import { HandResult, clearResults, loadResults } from '@/lib/results';
 import { ResultsCard } from '@/components/play/ResultsCard';
 
-interface SavedHand {
-  timestamp: number;
-  handNumber: number;
-  variant: string;
-  board: number[];
-  players: {
-    id: number;
-    name: string;
-    chips: number;
-    holeCards: number[];
-    position: string;
-    isActive: boolean;
-  }[];
-  pot: number;
-  actionHistory: any[];
-  smallBlind: number;
-  bigBlind: number;
+interface SavedHand extends ReplayHand {
   /** The coach's verdict on each of the player's decisions. Absent on older hands. */
   review?: Verdict[];
 }
@@ -90,7 +74,7 @@ export default function HistoryPage() {
               exit={{ opacity: 0, y: -20 }}
             >
               <HandReplay
-                hand={hands[selectedIndex] as any}
+                hand={hands[selectedIndex]}
                 onClose={() => setSelectedIndex(null)}
               />
               {(hands[selectedIndex].review?.length ?? 0) > 0 && (

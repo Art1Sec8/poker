@@ -1,5 +1,8 @@
 import { Server, Socket } from 'socket.io';
 import { RoomManager, RoomConfig } from './room-manager';
+import type { ActionType } from '../engine/types';
+
+const ACTION_TYPES: ActionType[] = ['fold', 'check', 'call', 'bet', 'raise', 'allin'];
 
 // How long to hold a disconnected player's seat and chips before removing them.
 // While away they sit out; the same browser reclaims the seat with its token
@@ -149,11 +152,10 @@ export function setupSocketHandlers(io: Server): void {
     socket.on('player-action', (data: { type: string; amount?: number }) => {
       const room = manager.findRoomBySocket(socket.id);
       if (!room) return;
-      const result = room.handleAction(
-        socket.id,
-        data.type as any,
-        data.amount ?? 0,
-      );
+      const type = ACTION_TYPES.find(t => t === data?.type);
+      if (!type) return;
+      const amount = typeof data.amount === 'number' && Number.isFinite(data.amount) ? data.amount : 0;
+      const result = room.handleAction(socket.id, type, amount);
       if (result.error) {
         socket.emit('error', result.error);
       }
