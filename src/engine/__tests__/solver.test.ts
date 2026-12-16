@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards } from '../card';
-import { actionLabel, buildTree, rangeFrequencies, solveRiver, type RiverSpot } from '../solver';
+import { evaluateHand } from '../hand-evaluator';
+import { actionLabel, buildTree, rangeFrequencies, solveRiver, solveSpot, type RiverSpot } from '../solver';
 
 const cards = (text: string) => parseCards(text.replace(/ /g, ''));
 const hand = (text: string, weight = 1) => ({ cards: cards(text), weight });
@@ -35,7 +36,7 @@ describe('solveRiver', () => {
     expect(s.strategy[s.root.id][1][check]).toBeCloseTo(0.5, 1);
     // The caller defends pot / (pot + bet) = half the time.
     const facing = s.root.children[bet];
-    if ('terminal' in facing) throw new Error('expected a decision');
+    if (!('actions' in facing)) throw new Error('expected a decision');
     expect(s.strategy[facing.id][0][1]).toBeCloseTo(0.5, 1);
     expect(s.exploitability).toBeLessThan(0.005);
   });
@@ -45,7 +46,7 @@ describe('solveRiver', () => {
     // Half-pot: bluffs are bet / (pot + bet) = 1/3 of the value bets; caller defends 2/3.
     expect(s.strategy[s.root.id][1][1]).toBeCloseTo(1 / 3, 1);
     const facing = s.root.children[1];
-    if ('terminal' in facing) throw new Error('expected a decision');
+    if (!('actions' in facing)) throw new Error('expected a decision');
     expect(s.strategy[facing.id][0][1]).toBeCloseTo(2 / 3, 1);
   });
 
@@ -100,10 +101,10 @@ describe('buildTree', () => {
     const { root } = buildTree({ variant: 'holdem', board: [], pot: 100, stack: 300, ranges: [[], []], betSizes: [0.5, 1] });
     expect(root.actions.map(a => a.kind)).toEqual(['check', 'bet', 'bet']);
     const facing = root.children[1];
-    if ('terminal' in facing) throw new Error('expected a decision');
+    if (!('actions' in facing)) throw new Error('expected a decision');
     expect(facing.actions.map(a => a.kind)).toEqual(['fold', 'call', 'raise']);
     const reraise = facing.children[2];
-    if ('terminal' in reraise) throw new Error('expected a decision');
+    if (!('actions' in reraise)) throw new Error('expected a decision');
     expect(reraise.actions.map(a => a.kind)).toEqual(['fold', 'call']);
   });
 
@@ -111,7 +112,7 @@ describe('buildTree', () => {
     const base = { board: [], pot: 100, stack: 300, ranges: [[], []] as [never[], never[]], betSizes: [0.5] };
     const raiseOver = (variant: 'plo' | 'holdem') => {
       const facing = buildTree({ ...base, variant }).root.children[1];
-      if ('terminal' in facing) throw new Error('expected a decision');
+      if (!('actions' in facing)) throw new Error('expected a decision');
       return facing.actions[2];
     };
     // Call 50, then raise by the 200 pot: 250 in total.
@@ -124,5 +125,74 @@ describe('buildTree', () => {
   it('caps bets at the stack and drops duplicates', () => {
     const { root } = buildTree({ variant: 'holdem', board: [], pot: 100, stack: 60, ranges: [[], []], betSizes: [0.75, 1] });
     expect(root.actions).toEqual([{ kind: 'check' }, { kind: 'bet', amount: 60 }]);
+  });
+});
+
+describe('turn spots', () => {
+  const board = cards('2c 7d 9h Ks');
+  const ranges: RiverSpot['ranges'] = [
+    [hand('Ah Kh'), hand('Jh Th'), hand('7c 7h'), hand('Ac 2d')],
+    [hand('Kd Qd'), hand('9c 9d'), hand('Ah 5h'), hand('Qc Jc')],
+  ];
+
+  it('plays every river card: with no betting a hand is worth its equity in the pot', () => {
+    const s = solveSpot({ variant: 'holdem', board, pot: 100, stack: 200, ranges, betSizes: [], allowRaise: false }, { iterations: 2 });
+    const rank = (h: number[], river: number) => evaluateHand([...h, ...board, river]).rank;
+    s.spot.ranges[0].forEach((mine, i) => {
+      let won = 0;
+      let games = 0;
+      for (const theirs of s.spot.ranges[1]) {
+        if (theirs.cards.some(c => mine.cards.includes(c))) continue;
+        for (let river = 0; river < 52; river++) {
+          if (board.includes(river) || mine.cards.includes(river) || theirs.cards.includes(river)) continue;
+          const [a, b] = [rank(mine.cards, river), rank(theirs.cards, river)];
+          won += a < b ? 1 : a === b ? 0.5 : 0;
+          games++;
+        }
+      }
+      expect(s.handValue[0][i]).toBeCloseTo((won / games) * 100, 6);
+    });
+  });
+
+  it('builds turn betting, then a river street for each card that can come', () => {
+    const { root, nodes } = buildTree({ variant: 'holdem', board, pot: 100, stack: 400, ranges, betSizes: [0.5], riverBetSizes: [1], allowRaise: false });
+    const checkedThrough = (root.children[0] as typeof root).children[0];
+    if (!('chance' in checkedThrough)) throw new Error('expected the river to be dealt');
+    expect(checkedThrough.children).toHaveLength(48);
+    const river = checkedThrough.children[0];
+    if (!('actions' in river)) throw new Error('expected a decision');
+    expect(river.actions).toEqual([{ kind: 'check' }, { kind: 'bet', amount: 100 }]);
+    // After a called half-pot bet the river pot is 200, so a pot bet is 200 more.
+    const called = (root.children[1] as typeof root).children[1];
+    if (!('chance' in called)) throw new Error('expected the river to be dealt');
+    const later = called.children[0];
+    if (!('actions' in later)) throw new Error('expected a decision');
+    expect(later.put).toEqual([50, 50]);
+    expect(later.actions[1]).toEqual({ kind: 'bet', amount: 200 });
+    expect(nodes.length).toBeGreaterThan(48 * 3);
+  });
+
+  it('runs the board out with no more betting once the money is all in', () => {
+    const { root } = buildTree({ variant: 'holdem', board, pot: 100, stack: 100, ranges, betSizes: [1], allowRaise: false });
+    const called = (root.children[1] as typeof root).children[1];
+    if (!('chance' in called)) throw new Error('expected the river to be dealt');
+    expect(called.children.every(c => 'terminal' in c && c.terminal === 'showdown')).toBe(true);
+  });
+
+  it('solves both streets close to equilibrium', () => {
+    const s = solveSpot({ variant: 'holdem', board, pot: 100, stack: 300, ranges, betSizes: [0.5, 1], riverBetSizes: [0.75] }, { iterations: 400 });
+    expect(s.exploitability).toBeLessThan(0.005);
+    // Money is only moved around: the two sides' values add up to the pot.
+    const freq = rangeFrequencies(s, s.root.id);
+    expect(freq.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+  });
+
+  it('solves pot-limit Omaha turns too', () => {
+    const ploRanges: RiverSpot['ranges'] = [
+      [hand('Ah Kh Qd Jd'), hand('7c 7h 8s 8d'), hand('Ac 2d 3s 4s')],
+      [hand('Kd Qc Jc Tc'), hand('9c 9d As 5h'), hand('6h 5d 4c 3c')],
+    ];
+    const s = solveSpot({ variant: 'plo', board, pot: 60, stack: 180, ranges: ploRanges, betSizes: [1], riverBetSizes: [0.75] }, { iterations: 300 });
+    expect(s.exploitability).toBeLessThan(0.01);
   });
 });

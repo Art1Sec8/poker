@@ -48,7 +48,7 @@ describe('sampleRange', () => {
 
 describe('gradeChoice', () => {
   const spot = (values: number[], frequencies: number[]): TrainerSpot => ({
-    variant: 'holdem', board: [], hero: [], pot: 100, stack: 100, seat: 0, story: '', toCall: 0,
+    variant: 'holdem', street: 'river', board: [], hero: [], pot: 100, stack: 100, seat: 0, story: '', toCall: 0,
     options: values.map((value, i) => ({ label: `${i}`, kind: 'check', value, frequency: frequencies[i], rangeFrequency: 0 })),
     rangeSizes: [1, 1], exploitability: 0,
   });
@@ -65,4 +65,20 @@ describe('gradeChoice', () => {
     expect(gradeChoice(s, 1).loss).toBeCloseTo(3);
     expect(gradeChoice(s, 2).grade).toBe('mistake');
   });
+});
+
+describe('turn spots', () => {
+  for (const variant of ['holdem', 'plo'] as const) {
+    it(`deals a solved ${variant} turn with four board cards`, () => {
+      const spot = generateTrainerSpot(variant, seeded(variant.length * 17), 'turn');
+      expect(spot.street).toBe('turn');
+      expect(spot.board).toHaveLength(4);
+      const cards = [...spot.board, ...spot.hero];
+      expect(new Set(cards).size).toBe(cards.length);
+      expect(spot.options.reduce((sum, o) => sum + o.frequency, 0)).toBeCloseTo(1, 6);
+      expect(spot.exploitability).toBeLessThan(0.02);
+      if (spot.toCall > 0) expect(spot.options.map(o => o.kind).slice(0, 2)).toEqual(['fold', 'call']);
+      else expect(spot.options[0].kind).toBe('check');
+    }, 60_000);
+  }
 });

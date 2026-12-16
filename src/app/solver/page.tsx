@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CardGroup } from '@/components/ui/PlayingCard';
 import { ChipStack } from '@/components/play/Chips';
 import { track } from '@/lib/usage';
-import { generateTrainerSpot, gradeChoice, type TrainerGrade, type TrainerResult, type TrainerSpot } from '@/engine/solver-trainer';
+import { gradeChoice, type SolverStreet, type TrainerGrade, type TrainerResult, type TrainerSpot } from '@/engine/solver-trainer';
+import { useSolverWorker } from '@/hooks/useSolverWorker';
 import type { GameVariant } from '@/engine/types';
 
 const STORAGE_KEY = 'gto-trainer-progress';
@@ -27,55 +28,27 @@ const GRADE: Record<TrainerGrade, { title: string; tone: string }> = {
   mistake: { title: 'Mistake', tone: 'text-[#ff9aab]' },
 };
 
-/** Solves spots in a Web Worker, falling back to the main thread if workers are unavailable. */
-function useSolver() {
-  const workerRef = useRef<Worker | null>(null);
-  const request = useRef(0);
-
-  useEffect(() => () => {
-    workerRef.current?.terminate();
-    workerRef.current = null;
-  }, []);
-
-  return useCallback((variant: GameVariant, onSpot: (spot: TrainerSpot) => void) => {
-    const id = ++request.current;
-    const fallback = () => setTimeout(() => { if (id === request.current) onSpot(generateTrainerSpot(variant)); }, 0);
-    try {
-      if (!workerRef.current) {
-        workerRef.current = new Worker(new URL('../../engine/solver.worker.ts', import.meta.url), { type: 'module' });
-      }
-      const worker = workerRef.current;
-      worker.onmessage = (e: MessageEvent<{ id: number; spot: TrainerSpot }>) => {
-        if (e.data.id === request.current) onSpot(e.data.spot);
-      };
-      worker.onerror = () => { workerRef.current = null; fallback(); };
-      worker.postMessage({ id, variant });
-    } catch {
-      fallback();
-    }
-  }, []);
-}
-
 export default function SolverPage() {
   const [variant, setVariant] = useState<GameVariant>('plo');
   const [spot, setSpot] = useState<TrainerSpot | null>(null);
   const [choice, setChoice] = useState<number | null>(null);
   const [result, setResult] = useState<TrainerResult | null>(null);
   const [progress, setProgress] = useState<Progress>({ answered: 0, correct: 0, loss: 0 });
-  const solve = useSolver();
+  const [street, setStreet] = useState<SolverStreet>('river');
+  const solve = useSolverWorker();
 
-  const deal = useCallback((v: GameVariant) => {
+  const deal = useCallback((v: GameVariant, s: SolverStreet) => {
     setSpot(null);
     setChoice(null);
     setResult(null);
-    solve(v, setSpot);
+    solve({ variant: v, street: s }, answer => { if (answer.spot) setSpot(answer.spot); });
   }, [solve]);
 
   useEffect(() => {
     // Read after mount so the server-rendered markup still matches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setProgress(loadProgress());
-    deal('plo');
+    deal('plo', 'river');
   }, [deal]);
 
   function answer(index: number) {
@@ -96,7 +69,13 @@ export default function SolverPage() {
   function switchVariant(v: GameVariant) {
     if (v === variant) return;
     setVariant(v);
-    deal(v);
+    deal(v, street);
+  }
+
+  function switchStreet(s: SolverStreet) {
+    if (s === street) return;
+    setStreet(s);
+    deal(variant, s);
   }
 
   const accuracy = progress.answered > 0 ? Math.round((progress.correct / progress.answered) * 100) : null;
@@ -125,8 +104,23 @@ export default function SolverPage() {
           </div>
         </div>
         <p className="mt-2 text-[13px] leading-relaxed text-white/50">
-          River spots solved on your phone. Pick your play and see what a perfect strategy does with the same hand.
+          {street === 'turn' ? 'Turn spots solved on your phone, with every river card played out.' : 'River spots solved on your phone.'}
+          {' '}Pick your play and see what a perfect strategy does with the same hand.
         </p>
+
+        <div className="mt-3 flex rounded-full border border-white/12 bg-white/[0.04] p-1" role="tablist" aria-label="Street">
+          {(['river', 'turn'] as const).map(s => (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={street === s}
+              onClick={() => switchStreet(s)}
+              className={`h-8 flex-1 rounded-full text-xs font-semibold capitalize transition-colors ${street === s ? 'bg-white text-black' : 'text-white/55'}`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
 
         <div className="mt-3 grid grid-cols-3 gap-2 text-center" data-testid="solver-progress">
           <Stat label="Answered" value={`${progress.answered}`} />
@@ -138,13 +132,13 @@ export default function SolverPage() {
           {!spot ? (
             <div className="flex h-[268px] flex-col items-center justify-center gap-3 text-sm text-white/45">
               <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-accent" aria-hidden />
-              Solving…
+              {street === 'turn' ? 'Solving the turn and every river…' : 'Solving…'}
             </div>
           ) : (
             <motion.div key={spot.hero.join('-') + spot.board.join('-')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-semibold uppercase tracking-widest text-accent/70">
-                  River · {spot.seat === 0 ? 'Out of position' : 'In position'}
+                  {spot.street === 'turn' ? 'Turn' : 'River'} · {spot.seat === 0 ? 'Out of position' : 'In position'}
                 </span>
                 <span className="flex items-center gap-2 text-xs text-white/60">
                   <ChipStack amount={spot.pot} bigBlind={2} size={16} />
@@ -233,10 +227,11 @@ export default function SolverPage() {
               </p>
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-white/35">
-              Solved for {spot.rangeSizes[0]} against {spot.rangeSizes[1]} sampled hands, bets of half pot and pot, one raise.
+              Solved for {spot.rangeSizes[0]} against {spot.rangeSizes[1]} sampled hands, bets of half pot and pot, one raise
+              {spot.street === 'turn' ? ', then every river card with a three-quarter-pot bet and one raise' : ''}.
               Within {(spot.exploitability * 100).toFixed(2)}% of the pot of a perfect solution.
             </p>
-            <button onClick={() => deal(variant)} className="mt-3 h-12 w-full rounded-[14px] font-display text-base font-bold btn-primary">
+            <button onClick={() => deal(variant, street)} className="mt-3 h-12 w-full rounded-[14px] font-display text-base font-bold btn-primary">
               Next spot
             </button>
           </motion.div>

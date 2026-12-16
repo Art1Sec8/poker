@@ -107,7 +107,7 @@ export default function Home() {
           </span>
           <span className="min-w-0">
             <h2 className="text-[15px] font-semibold text-white">Solver Trainer</h2>
-            <p className="mt-0.5 text-xs text-white/50">River spots solved with game theory. See exactly what a perfect strategy does.</p>
+            <p className="mt-0.5 text-xs text-white/50">Turn and river spots solved with game theory. See exactly what a perfect strategy does.</p>
           </span>
         </Link>
 
