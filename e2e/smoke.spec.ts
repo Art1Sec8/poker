@@ -11,6 +11,7 @@ const routes = [
   { path: '/equity', heading: 'Equity Calculator' },
   { path: '/history', heading: /history/i },
   { path: '/stats', heading: /usage/i },
+  { path: '/help', heading: 'How to play' },
 ];
 
 for (const { path, heading } of routes) {

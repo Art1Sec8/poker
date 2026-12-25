@@ -157,6 +157,14 @@ export default function Home() {
           ))}
         </div>
 
+        <Link href="/help" className="glass mt-3 flex items-center justify-between gap-3 rounded-[14px] px-4 py-3.5 active:scale-[0.99] transition-transform">
+          <span>
+            <span className="block text-[15px] font-semibold text-white">How to play</span>
+            <span className="mt-0.5 block text-xs text-white/50">The rules, the buttons and which hand wins, in two minutes.</span>
+          </span>
+          <span className="text-lg text-accent" aria-hidden>&rarr;</span>
+        </Link>
+
         <p className="mt-6 text-center text-[11px] text-white/35">
           <Link href="/stats" className="underline-offset-2 hover:underline">Usage</Link>
         </p>

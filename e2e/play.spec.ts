@@ -140,3 +140,27 @@ test('the coach gives a live read without the coach API', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^(Check|Fold)/ }).first()).toBeEnabled();
   await expect(page.getByTestId('coach-live')).toContainText(/% equity/);
 });
+
+test('bet sizing shows the total, steps by a chip and stays within the pot limit', async ({ page }) => {
+  await page.goto('/play?seed=3');
+  // Start is pinned above the tab bar: no scrolling needed.
+  await expect(page.getByRole('button', { name: 'Start Game' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Start Game' }).click();
+  await page.getByRole('button', { name: /^Raise/ }).click();
+  const amount = page.getByTestId('bet-amount');
+  const first = Number((await amount.innerText()).replace('$', ''));
+  await page.getByRole('button', { name: /^More/ }).click();
+  expect(Number((await amount.innerText()).replace('$', ''))).toBeGreaterThan(first);
+  await page.getByRole('button', { name: 'Pot', exact: true }).click();
+  const pot = Number((await amount.innerText()).replace('$', ''));
+  await expect(page.getByRole('button', { name: /^More/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: new RegExp(`^Raise to \\$${pot}`) })).toBeVisible();
+});
+
+test('the rules page explains the Omaha two-card rule', async ({ page }) => {
+  await page.goto('/play');
+  await page.getByRole('link', { name: 'How to play' }).click();
+  await expect(page.getByRole('heading', { name: 'How to play' })).toBeVisible();
+  await expect(page.getByText('not a flush')).toBeVisible();
+  await expect(page.getByTestId('hand-rankings').getByRole('listitem')).toHaveCount(10);
+});
