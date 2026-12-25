@@ -89,29 +89,18 @@ function getMaxRaise(state: GameState): number {
 }
 
 /**
- * Calculate pot-limit max bet/raise (for PLO).
+ * The most the current player may put in under pot-limit rules (PLO).
  *
- * Pot-limit formula:
- * ┌─────────────────────────────────────────────────────────────┐
- * │  max_raise = call_amount + pot_after_call                  │
- * │                                                             │
- * │  pot_after_call = pot                                       │
- * │                 + sum of all current street bets            │
- * │                 + call_amount (what we'd put in to call)    │
- * │                                                             │
- * │  Example: pot=$100, opp bets $50, we have $200             │
- * │    call_amount = $50                                        │
- * │    pot_after_call = $100 + $50(opp bet) + $50(our call)    │
- * │                   = $200                                    │
- * │    max_raise = $50 + $200 = $250 total chips committed     │
- * └─────────────────────────────────────────────────────────────┘
+ * A pot-sized raise is a call plus the pot as it stands after that call.
+ * `state.pot` already holds every chip bet so far, this street included.
+ *
+ * Example: $100 in the middle before this street, an opponent bets $50, so
+ * the pot is $150. Calling costs $50 and makes the pot $200, so the most we
+ * can put in is $50 + $200 = $250.
  */
 export function calculatePotLimit(state: GameState): number {
   const toCall = getAmountToCall(state);
-  // Sum of all current bets on this street (from all players, not just active)
-  const streetBets = state.players.reduce((sum, p) => sum + p.currentBet, 0);
-  const potAfterCall = state.pot + streetBets + toCall;
-  return toCall + potAfterCall;
+  return toCall + state.pot + toCall;
 }
 
 /**

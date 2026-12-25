@@ -288,13 +288,17 @@ export default function PlayPage() {
               </div>
             </div>
 
-            {/* Start button */}
+            <p className="text-center text-xs text-white/50">
+              New to poker? <Link href="/help" className="font-semibold text-accent underline-offset-2 hover:underline">How to play</Link>
+            </p>
+          </div>
+
+          {/* Start stays in reach above the tab bar, however far the settings scroll */}
+          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-4 bg-gradient-to-t from-[#06080b] via-[#06080b]/90 to-transparent px-4 pb-2 pt-6">
             <motion.button
-              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleStartGame}
               className="w-full h-14 rounded-[14px] font-display font-bold text-lg btn-primary"
-             
             >
               Start Game
             </motion.button>
@@ -504,6 +508,8 @@ export default function PlayPage() {
           <BettingControls
             validActions={game.validActions}
             pot={game.state.pot}
+            committed={game.state.players[game.state.currentPlayerIndex]?.currentBet ?? 0}
+            waitingFor={game.state.players[game.state.currentPlayerIndex]?.name}
             onAction={handleAction}
             disabled={!game.isPlayerTurn}
           />

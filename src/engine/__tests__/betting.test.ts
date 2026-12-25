@@ -87,26 +87,20 @@ describe('getValidActions', () => {
 
 describe('calculatePotLimit', () => {
   it('calculates correct pot-limit max for PLO', () => {
-    // Pot: $100, opponent bet $50 this street, we haven't bet yet
-    // Call amount: $50
-    // Pot after call: $100 + $50(opp) + $50(our call) = $200
-    // Max raise: $50(call) + $200(pot after call) = $250
+    // $100 from earlier streets, then the opponent bets $50: the pot is $150.
+    // Calling costs $50 and makes the pot $200, so the most we can put in is $250.
     const state = makeState({
       variant: 'plo',
-      pot: 100,
+      pot: 150,
       players: [
         makePlayer({ id: 0, currentBet: 0 }),
         makePlayer({ id: 1, currentBet: 50 }),
       ],
     });
-    const result = calculatePotLimit(state);
-    expect(result).toBe(250);
+    expect(calculatePotLimit(state)).toBe(250);
   });
 
   it('handles no current bets (opening bet)', () => {
-    // Pot: $15 (blinds), no bets this street
-    // Call: $0, pot after call: $15+0+0 = $15
-    // Max bet: $0 + $15 = $15
     const state = makeState({
       variant: 'plo',
       pot: 15,
@@ -115,8 +109,24 @@ describe('calculatePotLimit', () => {
         makePlayer({ id: 1, currentBet: 0 }),
       ],
     });
-    const result = calculatePotLimit(state);
-    expect(result).toBe(15);
+    expect(calculatePotLimit(state)).toBe(15);
+  });
+
+  it('does not count the blinds twice before the flop', () => {
+    // Blinds 5 and 10 are in the pot. First to act calls 10, making the pot 25,
+    // and may raise by that pot: 35 in all.
+    const state = makeState({
+      variant: 'plo',
+      pot: 15,
+      currentPlayerIndex: 0,
+      players: [
+        makePlayer({ id: 0, currentBet: 0 }),
+        makePlayer({ id: 1, currentBet: 5 }),
+        makePlayer({ id: 2, currentBet: 10 }),
+      ],
+    });
+    expect(calculatePotLimit(state)).toBe(35);
+    expect(getValidActions(state).find(a => a.type === 'raise')?.maxAmount).toBe(35);
   });
 });
 

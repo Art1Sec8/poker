@@ -28,7 +28,6 @@ test('a second player joins by room code and chat relays', async ({ page, browse
     await guest.getByPlaceholder('Type a message...').press('Enter');
     await expect(page.getByText('nh gl')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Ready Up' }).click();
     await guest.getByRole('button', { name: 'Ready Up' }).click();
     await expect(page.getByRole('button', { name: 'Start Game' })).toBeEnabled();
   } finally {
@@ -42,7 +41,6 @@ test('a reloaded phone gets its seat back, and the table shows standings', async
   await page.getByRole('button', { name: '1', exact: true }).click(); // one AI opponent
   await page.getByRole('button', { name: 'fish', exact: true }).click();
   await page.getByRole('button', { name: 'Create Room' }).click();
-  await page.getByRole('button', { name: 'Ready Up' }).click();
   await page.getByRole('button', { name: 'Start Game' }).click();
   await expect(page.getByTestId('pot')).toBeVisible({ timeout: 20_000 });
 
@@ -62,7 +60,6 @@ test('family hands are saved to hand history on this phone', async ({ page }) =>
   await page.getByRole('button', { name: '1', exact: true }).click();
   await page.getByRole('button', { name: 'fish', exact: true }).click();
   await page.getByRole('button', { name: 'Create Room' }).click();
-  await page.getByRole('button', { name: 'Ready Up' }).click();
   await page.getByRole('button', { name: 'Start Game' }).click();
   await expect(page.getByTestId('pot')).toBeVisible({ timeout: 20_000 });
 
@@ -78,4 +75,14 @@ test('family hands are saved to hand history on this phone', async ({ page }) =>
 
   await page.goto('/history');
   await expect(page.getByText('Family').first()).toBeVisible();
+});
+
+test('an invite link puts joining first and says what to do', async ({ page }) => {
+  await page.goto('/multiplayer?room=ABCD');
+  const join = page.getByTestId('join-card');
+  await expect(join.getByPlaceholder('Room code...')).toHaveValue('ABCD');
+  await expect(page.getByTestId('join-hint')).toContainText('Type your name above');
+  await page.getByPlaceholder('Enter your name...').fill('Sam');
+  await expect(page.getByTestId('join-hint')).toContainText('Ready to join table ABCD');
+  await expect(join.getByRole('button', { name: 'Join', exact: true })).toBeEnabled();
 });

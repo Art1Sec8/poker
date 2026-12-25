@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { saveFamilyHand } from '@/lib/hand-history';
 import { isNativeApp, saveServerUrl, serverUrl } from '@/lib/native';
 import { useState, useRef, useEffect } from 'react';
@@ -244,21 +245,49 @@ export default function MultiplayerPage() {
               onChange={e => setPlayerName(e.target.value)}
               maxLength={16}
               placeholder="Enter your name..."
+              autoComplete="given-name"
+              enterKeyHint="done"
               className="w-full h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3.5 text-base text-white placeholder:text-white/35 focus:outline-none focus:border-accent"
             />
-            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mt-4 mb-3 block">
-              Your Avatar
+          </div>
+
+          {/* Join Room: what most people at the table need, so it comes first */}
+          <div className="glass rounded-[14px] p-4 mb-4" data-testid="join-card">
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
+              Join a table
             </label>
-            <AvatarPicker value={avatar} onChange={a => { setAvatar(a); saveAvatar(a); }} />
-            <div className="mt-4 border-t border-white/[0.07] pt-3.5">
-              <SoundSwitch on={sound} onChange={on => { setSound(on); setSoundEnabled(on); }} />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={joinCode}
+                onChange={e => setJoinCode(e.target.value.toUpperCase())}
+                maxLength={6}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                placeholder="Room code..."
+                className="flex-1 min-w-0 h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3 text-base text-white placeholder:text-white/35 placeholder:tracking-normal focus:outline-none focus:border-accent uppercase tracking-[0.25em] text-center font-mono font-bold"
+              />
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleJoinRoom}
+                disabled={!playerName.trim() || joinCode.length < 4}
+                className={`px-7 h-12 rounded-xl font-display font-semibold text-base disabled:opacity-30 ${joinCode.length >= 4 ? 'btn-primary' : 'btn-glass'}`}
+              >
+                Join
+              </motion.button>
             </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-white/45" data-testid="join-hint">
+              {joinCode.length >= 4
+                ? playerName.trim() ? `Ready to join table ${joinCode}.` : `You are invited to table ${joinCode}. Type your name above, then tap Join.`
+                : 'Ask the host for the code, or open the invite link they sent.'}
+            </p>
           </div>
 
           {/* Create Room */}
           <div className="glass rounded-[14px] p-4 mb-4">
             <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
-              Create Room
+              Or host a table
             </label>
 
             <div className="space-y-3">
@@ -355,31 +384,20 @@ export default function MultiplayerPage() {
             </motion.button>
           </div>
 
-          {/* Join Room */}
-          <div className="glass rounded-[14px] p-4">
-            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-2 block">
-              Join Room
+          {/* Avatar and sounds */}
+          <div className="glass rounded-[14px] p-4 mt-4">
+            <label className="text-[11px] text-white/55 uppercase tracking-wider font-semibold mb-3 block">
+              Your Avatar
             </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={joinCode}
-                onChange={e => setJoinCode(e.target.value.toUpperCase())}
-                maxLength={6}
-                placeholder="Room code..."
-                className="flex-1 min-w-0 h-12 bg-[#0a0d11] border border-white/15 rounded-xl px-3 text-base text-white placeholder:text-white/35 placeholder:tracking-normal focus:outline-none focus:border-accent uppercase tracking-[0.25em] text-center font-mono font-bold"
-              />
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleJoinRoom}
-                disabled={!playerName.trim() || joinCode.length < 4}
-                className="px-7 h-12 rounded-xl font-display font-semibold text-base btn-glass disabled:opacity-30"
-              >
-                Join
-              </motion.button>
+            <AvatarPicker value={avatar} onChange={a => { setAvatar(a); saveAvatar(a); }} />
+            <div className="mt-4 border-t border-white/[0.07] pt-3.5">
+              <SoundSwitch on={sound} onChange={on => { setSound(on); setSoundEnabled(on); }} />
             </div>
           </div>
+
+          <p className="mt-4 text-center text-xs text-white/50">
+            New to poker? <Link href="/help" className="font-semibold text-accent underline-offset-2 hover:underline">How to play</Link>
+          </p>
 
           {/* Connection status */}
           <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-white/45">
@@ -486,33 +504,50 @@ export default function MultiplayerPage() {
             </form>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex gap-3">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={mp.toggleReady}
-              className={`flex-1 h-14 rounded-[14px] font-display font-bold text-base transition-all ${
-                mp.roomState.players.find(p => p.seatIndex === mp.mySeatIndex)?.isReady
-                  ? 'bg-win/15 text-win ring-1 ring-win/60'
-                  : 'btn-glass'
-              }`}
-            >
-              {mp.roomState.players.find(p => p.seatIndex === mp.mySeatIndex)?.isReady ? 'Ready!' : 'Ready Up'}
-            </motion.button>
-
-            {isHost && (
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={mp.startGame}
-                disabled={!mp.roomState.players.every(p => p.isReady)}
-                className="flex-1 h-14 rounded-[14px] font-display font-bold text-base btn-primary disabled:opacity-30"
-              >
-                Start Game
-              </motion.button>
-            )}
-          </div>
+          {/* Action buttons: guests say they are ready, the host starts the game */}
+          {(() => {
+            const me = mp.roomState.players.find(p => p.seatIndex === mp.mySeatIndex);
+            const notReady = mp.roomState.players.filter(p => !p.isReady && p.seatIndex !== mp.mySeatIndex).map(p => p.name);
+            const hint = isHost
+              ? notReady.length > 0
+                ? `Waiting for ${notReady.join(' and ')} to tap Ready.`
+                : mp.roomState.players.length < 2 && mp.roomState.config.aiCount === 0
+                  ? 'Invite someone, or add AI players, to start.'
+                  : 'Everyone is ready.'
+              : me?.isReady ? 'You are ready. The host starts the game.' : 'Tap Ready when you are set. The host starts the game.';
+            return (
+              <>
+                <p className="mb-2 text-center text-xs text-white/55" data-testid="room-hint">{hint}</p>
+                <div className="flex gap-3">
+                  {!isHost && (
+                    <motion.button
+                      whileTap={{ scale: 0.98 }}
+                      onClick={mp.toggleReady}
+                      className={`flex-1 h-14 rounded-[14px] font-display font-bold text-base transition-all ${
+                        me?.isReady ? 'bg-win/15 text-win ring-1 ring-win/60' : 'btn-primary'
+                      }`}
+                    >
+                      {me?.isReady ? 'Ready!' : 'Ready Up'}
+                    </motion.button>
+                  )}
+                  {isHost && (
+                    <motion.button
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => {
+                        // The host is ready by pressing Start.
+                        if (!me?.isReady) mp.toggleReady();
+                        mp.startGame();
+                      }}
+                      disabled={notReady.length > 0}
+                      className="flex-1 h-14 rounded-[14px] font-display font-bold text-base btn-primary disabled:opacity-30"
+                    >
+                      Start Game
+                    </motion.button>
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         <ErrorToast error={mp.error} />
@@ -649,6 +684,8 @@ export default function MultiplayerPage() {
           <BettingControls
             validActions={mp.validActions}
             pot={mp.gameState.pot}
+            committed={mp.gameState.players[mp.gameState.currentPlayerIndex]?.currentBet ?? 0}
+            waitingFor={mp.gameState.players[mp.gameState.currentPlayerIndex]?.name}
             onAction={handleAction}
             disabled={!mp.isPlayerTurn}
           />
